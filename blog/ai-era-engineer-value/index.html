@@ -55,7 +55,7 @@
   
 
   <!-- Main Stylesheet -->
-  <link rel="stylesheet" href="/scss/style.min.c99aa78d32a1a5a560ab6cdb46c523495f40af2ac4b5d4f4d1eb9f18c9e0a80b.css" integrity="sha256-yZqnjTKhpaVgq2zbRsUjSV9AryrEtdT00eufGMngqAs=" media="screen">
+  <link rel="stylesheet" href="/scss/style.min.9f211393a5ff23245ce0e1d4605c404c3f5d52f52e9a2b7c9b074e7f7bb621ca.css" integrity="sha256-nyETk6X/IyRc4OHUYFxATD9dUvUumit8mwdOf3u2Ico=" media="screen">
 
   <!--Favicon-->
   <link rel="icon" href="https://viccjiang.github.io/images/favicon.png" type="image/png" sizes="16x16">
@@ -137,7 +137,9 @@
         
         <!-- search -->
         <div class="search ps-lg-4">
-          <button id="searchOpen" class="search-btn"><i class="ti-search"></i></button>
+          <button id="searchOpen" class="search-btn" type="button" aria-label="搜尋文章" aria-haspopup="dialog">
+            <i class="ti-search" aria-hidden="true"></i>
+          </button>
         </div>
         
 
@@ -787,18 +789,20 @@
 
 
 <!-- search overlay -->
-<div id="search-overlay" class="search-overlay">
+<dialog id="search-overlay" class="search-overlay" aria-label="站內搜尋">
   <div class="search-overlay-inner">
-    <button id="searchClose" class="search-overlay-close"><i class="ti-close"></i></button>
+    <button id="searchClose" class="search-overlay-close" type="button" aria-label="關閉搜尋">
+      <i class="ti-close" aria-hidden="true"></i>
+    </button>
     <div class="search-overlay-header">
       <div class="search-input-wrapper">
-        <i class="ti-search search-input-icon"></i>
-        <input id="search-query" type="text" placeholder="搜尋文章..." autocomplete="off">
+        <i class="ti-search search-input-icon" aria-hidden="true"></i>
+        <input id="search-query" type="text" aria-label="搜尋文章" placeholder="搜尋文章..." autocomplete="off" autofocus>
       </div>
     </div>
     <div class="search-overlay-results" id="search-results"></div>
   </div>
-</div>
+</dialog>
 
 
 <script>
@@ -841,7 +845,7 @@
 
 <!-- Main Script -->
 
-<script src="/js/script.min.bea5da44f9af7dbea94e00382907b5a31788440320164f5caa0711f0ba861210.js" integrity="sha256-vqXaRPmvfb6pTgA4KQe1oxeIRAMgFk9cqgcR8LqGEhA="></script>
+<script src="/js/script.min.d71c5ac5fbec4fd63233617889749aeae86c0051bcbab662134cc62d2e77c9d3.js" integrity="sha256-1xxaxfvsT9YyM2F4iXSa6uhsAFG8urZiE0zGLS53ydM="></script>
 
   
   <script src="/js/writing-footprint.min.3e3f8b39469a168a204a92cbf02338df1488994584e9567e4b41ec10a9ddaa39.js" integrity="sha256-Pj&#43;LOUaaFoogSpLL8CM43xSImUWE6VZ&#43;S0HsEKndqjk=" defer></script>
