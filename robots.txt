@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://viccjiang.github.io/sitemap.xml
+Sitemap: https://viccjiang.com/sitemap.xml
