@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>網站維護 on JIANGs Daily LAB</title>
+    <link>https://viccjiang.com/tags/%E7%B6%B2%E7%AB%99%E7%B6%AD%E8%AD%B7/</link>
+    <description>Recent content in 網站維護 on JIANGs Daily LAB</description>
+    <generator>Hugo -- gohugo.io</generator>
+    <language>zh-Hant-TW</language>
+    <lastBuildDate>Sun, 06 Dec 2026 13:43:02 +0800</lastBuildDate>
+    <atom:link href="https://viccjiang.com/tags/%E7%B6%B2%E7%AB%99%E7%B6%AD%E8%AD%B7/index.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>從換網域開始，重新整理我的部落格</title>
+      <link>https://viccjiang.com/blog/blog-domain-migration/</link>
+      <pubDate>Sun, 06 Dec 2026 13:43:02 +0800</pubDate>
+      <guid>https://viccjiang.com/blog/blog-domain-migration/</guid>
+      <description>這兩天好像做了很多事情。
+一開始，我只是想替部落格買個網域。有自己的網址，以後分享文章比較方便，也讓這個持續累積內容的地方，有一個固定的入口。
+實際開始之後，待辦事項慢慢增加。從網域搬遷、搜尋收錄、流量統計，到聯絡方式、隱私權政策和廣告申請，每完成一項，就會看到下一個需要確認的地方。
+回頭整理，才發現這些事情彼此都有關係。換了網址，原本綁定的服務要跟著確認；調整了網站功能，相關說明也要一起更新。
+我的部落格原本使用 Hugo 建置，放在 GitHub Pages，網址也是平台提供的預設網址。這次買了自己的網域，網站繼續放在原本的平台，再完成網域綁定和相關設定。
+搬遷時，我保留了原本的文章路徑，也確認舊連結能轉到新網址，文章和圖片都能正常開啟。以前分享出去的內容，還是要讓讀者找得到。</description>
+    </item>
+  </channel>
+</rss>
