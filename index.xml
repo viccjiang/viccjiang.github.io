@@ -6,8 +6,15 @@
     <description>Recent content on JIANGs Daily LAB</description>
     <generator>Hugo -- gohugo.io</generator>
     <language>zh-Hant-TW</language>
-    <lastBuildDate>Sun, 06 Dec 2026 13:43:02 +0800</lastBuildDate>
+    <lastBuildDate>Sat, 12 Dec 2026 13:38:58 +0800</lastBuildDate>
     <atom:link href="https://viccjiang.com/index.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>大家都在測，準備好的功能怎麼先上線？</title>
+      <link>https://viccjiang.com/blog/git-cherry-pick-release-strategy/</link>
+      <pubDate>Sat, 12 Dec 2026 13:38:58 +0800</pubDate>
+      <guid>https://viccjiang.com/blog/git-cherry-pick-release-strategy/</guid>
+      <description>前言 之前在工作上，我們共用一套 UAT，卻常遇到一張 ticket 已經驗收完，另一張還在修。大家都在同一個環境測，這次要上的功能，怎麼和還沒準備好的分開？這篇記錄當時的做法。變更集中在各自的 feature 分支，再用 cherry-pick 把需要測的 commit 送進測試環境。</description>
+    </item>
     <item>
       <title>從換網域開始，重新整理我的部落格</title>
       <link>https://viccjiang.com/blog/blog-domain-migration/</link>

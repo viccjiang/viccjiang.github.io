@@ -6,8 +6,22 @@
     <description>Recent content in 標籤 on JIANGs Daily LAB</description>
     <generator>Hugo -- gohugo.io</generator>
     <language>zh-Hant-TW</language>
-    <lastBuildDate>Sun, 06 Dec 2026 13:43:02 +0800</lastBuildDate>
+    <lastBuildDate>Sat, 12 Dec 2026 13:38:58 +0800</lastBuildDate>
     <atom:link href="https://viccjiang.com/tags/index.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>Git</title>
+      <link>https://viccjiang.com/tags/git/</link>
+      <pubDate>Sat, 12 Dec 2026 13:38:58 +0800</pubDate>
+      <guid>https://viccjiang.com/tags/git/</guid>
+      <description></description>
+    </item>
+    <item>
+      <title>GitLab</title>
+      <link>https://viccjiang.com/tags/gitlab/</link>
+      <pubDate>Sat, 12 Dec 2026 13:38:58 +0800</pubDate>
+      <guid>https://viccjiang.com/tags/gitlab/</guid>
+      <description></description>
+    </item>
     <item>
       <title>GitHub Pages</title>
       <link>https://viccjiang.com/tags/github-pages/</link>
@@ -293,6 +307,13 @@
       <link>https://viccjiang.com/tags/%E7%94%9F%E6%B4%BB/</link>
       <pubDate>Sat, 11 May 2019 23:19:02 +0800</pubDate>
       <guid>https://viccjiang.com/tags/%E7%94%9F%E6%B4%BB/</guid>
+      <description></description>
+    </item>
+    <item>
+      <title>CI/CD</title>
+      <link>https://viccjiang.com/tags/ci/cd/</link>
+      <pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate>
+      <guid>https://viccjiang.com/tags/ci/cd/</guid>
       <description></description>
     </item>
   </channel>
