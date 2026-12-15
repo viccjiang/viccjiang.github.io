@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="zh-Hant-TW"><head>
   <meta charset="utf-8">
-  <title>Claude Code Statusline 實作筆記 | JIANGs Daily LAB</title>
-<meta name="description" content="實作紀錄 Statusline 狀態列 &#43; 附加番外篇之隱藏彩蛋 /buddy">
+  <title>Claude Code Statusline 實作筆記：把用量和 Git 分支放進狀態列 | JIANGs Daily LAB</title>
+<meta name="description" content="用 Claude Code 的 Statusline 顯示模型、Git 分支和 5 小時、7 天用量，附上可以直接複製的腳本、Windows 設定方式和常見問題。">
 <link rel="canonical" href="https://viccjiang.com/blog/20260405_claude_code_statusline/">
 
 <meta property="og:site_name" content="JIANGs Daily LAB">
 <meta property="og:locale" content="zh_TW">
-<meta property="og:title" content="Claude Code Statusline 實作筆記">
-<meta property="og:description" content="實作紀錄 Statusline 狀態列 &#43; 附加番外篇之隱藏彩蛋 /buddy">
+<meta property="og:title" content="Claude Code Statusline 實作筆記：把用量和 Git 分支放進狀態列">
+<meta property="og:description" content="用 Claude Code 的 Statusline 顯示模型、Git 分支和 5 小時、7 天用量，附上可以直接複製的腳本、Windows 設定方式和常見問題。">
 <meta property="og:url" content="https://viccjiang.com/blog/20260405_claude_code_statusline/">
 <meta property="og:image" content="https://viccjiang.com/images/post/medium/20260405_claude_code_statusline-01.jpg">
 <meta property="og:type" content="article">
@@ -16,12 +16,13 @@
 <meta property="article:modified_time" content="2026-04-05T12:28:34&#43;08:00">
 <meta property="article:section" content="開發工具">
 <meta property="article:tag" content="Claude Code">
+<meta property="article:tag" content="AI 工具">
 
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Claude Code Statusline 實作筆記">
-<meta name="twitter:description" content="實作紀錄 Statusline 狀態列 &#43; 附加番外篇之隱藏彩蛋 /buddy">
+<meta name="twitter:title" content="Claude Code Statusline 實作筆記：把用量和 Git 分支放進狀態列">
+<meta name="twitter:description" content="用 Claude Code 的 Statusline 顯示模型、Git 分支和 5 小時、7 天用量，附上可以直接複製的腳本、Windows 設定方式和常見問題。">
 <meta name="twitter:image" content="https://viccjiang.com/images/post/medium/20260405_claude_code_statusline-01.jpg">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","articleSection":"開發工具","author":{"@type":"Person","image":"https://viccjiang.com/images/author.jpg","name":"Jiang","sameAs":["https://github.com/viccjiang","https://jiangsdesign.medium.com/"],"url":"https://viccjiang.com/about/"},"dateModified":"2026-04-05T12:28:34+08:00","datePublished":"2026-04-05T12:28:34+08:00","description":"實作紀錄 Statusline 狀態列 + 附加番外篇之隱藏彩蛋 /buddy","headline":"Claude Code Statusline 實作筆記","image":["https://viccjiang.com/images/post/medium/20260405_claude_code_statusline-01.jpg"],"inLanguage":"zh-Hant-TW","keywords":"Claude Code","mainEntityOfPage":{"@id":"https://viccjiang.com/blog/20260405_claude_code_statusline/","@type":"WebPage"},"publisher":{"@type":"Person","image":"https://viccjiang.com/images/author.jpg","name":"Jiang","sameAs":["https://github.com/viccjiang","https://jiangsdesign.medium.com/"],"url":"https://viccjiang.com/about/"},"url":"https://viccjiang.com/blog/20260405_claude_code_statusline/"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","articleSection":"開發工具","author":{"@type":"Person","image":"https://viccjiang.com/images/author.jpg","name":"Jiang","sameAs":["https://github.com/viccjiang","https://jiangsdesign.medium.com/"],"url":"https://viccjiang.com/about/"},"dateModified":"2026-04-05T12:28:34+08:00","datePublished":"2026-04-05T12:28:34+08:00","description":"用 Claude Code 的 Statusline 顯示模型、Git 分支和 5 小時、7 天用量，附上可以直接複製的腳本、Windows 設定方式和常見問題。","headline":"Claude Code Statusline 實作筆記：把用量和 Git 分支放進狀態列","image":["https://viccjiang.com/images/post/medium/20260405_claude_code_statusline-01.jpg"],"inLanguage":"zh-Hant-TW","keywords":"Claude Code, AI 工具","mainEntityOfPage":{"@id":"https://viccjiang.com/blog/20260405_claude_code_statusline/","@type":"WebPage"},"publisher":{"@type":"Person","image":"https://viccjiang.com/images/author.jpg","name":"Jiang","sameAs":["https://github.com/viccjiang","https://jiangsdesign.medium.com/"],"url":"https://viccjiang.com/about/"},"url":"https://viccjiang.com/blog/20260405_claude_code_statusline/"}</script>
 
   
   <meta name="google-adsense-account" content="ca-pub-6405852820707402">
@@ -173,7 +174,7 @@
         <a href="/categories/%e9%96%8b%e7%99%bc%e5%b7%a5%e5%85%b7"
           class="text-primary">開發工具</a>
         
-        <h1 class="h2 fw-bold">Claude Code Statusline 實作筆記</h1>
+        <h1 class="h2 fw-bold">Claude Code Statusline 實作筆記：把用量和 Git 分支放進狀態列</h1>
         <div class="mb-3 post-meta">
           <span>Jiang</span>
           
@@ -182,120 +183,243 @@
           
           
           <span class="border-bottom border-primary px-2 mx-1"></span>
-          <span>約 5 分鐘閱讀</span>
+          <span>約 11 分鐘閱讀</span>
           
         </div>
         
-        <img src="https://viccjiang.com/images/post/medium/20260405_claude_code_statusline-01.jpg" class="img-fluid w-100 mb-4" alt="Claude Code Statusline 實作筆記" width="748" height="288" fetchpriority="high">
+        <img src="https://viccjiang.com/images/post/medium/20260405_claude_code_statusline-01.jpg" class="img-fluid w-100 mb-4" alt="Claude Code Statusline 實作筆記：把用量和 Git 分支放進狀態列" width="748" height="288" fetchpriority="high">
         
         <details class="toc mb-4">
-    <summary>目錄<span class="toc__count">（10 個段落）</span></summary>
+    <summary>目錄<span class="toc__count">（12 個段落）</span></summary>
     <nav aria-label="文章目錄">
       <ul class="toc__list">
-        <li class="toc__item toc__item--0"><a href="#%e5%af%a6%e4%bd%9c%e7%b4%80%e9%8c%84">實作紀錄</a></li>
-        <li class="toc__item toc__item--0"><a href="#%e8%a8%ad%e5%ae%9a%e6%96%b9%e5%bc%8f">設定方式</a></li>
-        <li class="toc__item toc__item--0"><a href="#%e6%88%91%e7%9a%84-statusline-%e8%85%b3%e6%9c%ac">我的 Statusline 腳本</a></li>
-        <li class="toc__item toc__item--0"><a href="#%e5%89%8d%e7%bd%ae%e9%9c%80%e6%b1%82%e5%ae%89%e8%a3%9d-jq">前置需求：安裝 jq</a></li>
-        <li class="toc__item toc__item--0"><a href="#%e9%a1%af%e7%a4%ba%e6%95%88%e6%9e%9c">顯示效果</a></li>
+        <li class="toc__item toc__item--0"><a href="#%e5%81%9a%e5%ae%8c%e6%9c%83%e7%9c%8b%e5%88%b0%e4%bb%80%e9%ba%bc">做完會看到什麼</a></li>
+        <li class="toc__item toc__item--0"><a href="#%e5%85%a9%e7%a8%ae%e5%81%9a%e6%b3%95%e5%85%88%e9%81%b8%e4%b8%80%e7%a8%ae">兩種做法，先選一種</a></li>
+        <li class="toc__item toc__item--1"><a href="#%e5%81%9a%e6%b3%95%e4%b8%80%e7%9b%b4%e6%8e%a5%e7%94%a8%e8%aa%aa%e7%9a%84">做法一：直接用說的</a></li>
+        <li class="toc__item toc__item--1"><a href="#%e5%81%9a%e6%b3%95%e4%ba%8c%e8%a4%87%e8%a3%bd%e8%85%b3%e6%9c%ac">做法二：複製腳本</a></li>
+        <li class="toc__item toc__item--2"><a href="#1-%e5%ae%89%e8%a3%9d-jq">1. 安裝 jq</a></li>
+        <li class="toc__item toc__item--2"><a href="#2-%e5%bb%ba%e7%ab%8b%e8%85%b3%e6%9c%ac">2. 建立腳本</a></li>
+        <li class="toc__item toc__item--2"><a href="#3-%e4%bf%ae%e6%94%b9%e8%a8%ad%e5%ae%9a%e6%aa%94">3. 修改設定檔</a></li>
+        <li class="toc__item toc__item--2"><a href="#4-%e5%85%88%e6%b8%ac%e8%a9%a6%e5%86%8d%e6%89%93%e9%96%8b-claude-code">4. 先測試，再打開 Claude Code</a></li>
+        <li class="toc__item toc__item--0"><a href="#%e6%83%b3%e6%94%b9%e6%88%90%e8%87%aa%e5%b7%b1%e7%9a%84%e6%a8%a3%e5%ad%90">想改成自己的樣子</a></li>
+        <li class="toc__item toc__item--0"><a href="#%e6%b2%92%e6%9c%89%e6%ad%a3%e5%b8%b8%e9%a1%af%e7%a4%ba%e6%99%82">沒有正常顯示時</a></li>
+        <li class="toc__item toc__item--0"><a href="#%e7%95%aa%e5%a4%96%e7%af%87%e6%88%91%e7%9a%84-coding-%e5%a4%a5%e4%bc%b4-warble">番外篇：我的 coding 夥伴 Warble</a></li>
         <li class="toc__item toc__item--0"><a href="#%e5%8f%83%e8%80%83%e8%b3%87%e6%96%99">參考資料</a></li>
-        <li class="toc__item toc__item--0"><a href="#%e7%95%aa%e5%a4%96%e7%af%87%e9%9a%b1%e8%97%8f%e5%bd%a9%e8%9b%8b-buddy">番外篇：隱藏彩蛋 /buddy</a></li>
-        <li class="toc__item toc__item--0"><a href="#%e4%bd%bf%e7%94%a8%e6%96%b9%e5%bc%8f">使用方式</a></li>
-        <li class="toc__item toc__item--0"><a href="#%e5%8d%a1%e7%89%87%e7%af%84%e4%be%8b">卡片範例</a></li>
-        <li class="toc__item toc__item--0"><a href="#%e4%ba%92%e5%8b%95%e6%8c%87%e4%bb%a4">互動指令</a></li>
       </ul>
     </nav>
   </details>
         <div class="content mb-5 content--post">
-          <p>實作紀錄 Statusline 狀態列 + 附加番外篇之隱藏彩蛋 <code>/buddy</code></p>
-<p>在這個客製化狀態列出現之前我一直都是切換 /usage 監測我當下使用量，怕一個 token 不夠，心驚膽顫的，還剩多少 token 撐得過今天這個 issue MR 嗎…</p>
-<p>後來在 threads 看到有分享這個功能，發現這個好東西，立刻實作，這樣就不用一直跳出去手動查，資訊一直在眼角視野裡，專注度也高很多。</p>
-<h3 id="實作紀錄">實作紀錄</h3>
-<p>Claude Code 的 <code>/statusline</code> 指令可自訂終端機底部的狀態列，即時顯示模型名稱、用量、Git 分支等開發資訊。</p>
-<h3 id="設定方式">設定方式</h3>
-<ol>
-<li>在 Claude Code 中輸入 <code>/statusline</code>，依照提示選擇自動配置或手動設定</li>
-<li>設定會寫入 <code>~/.claude/settings.json</code>，範例如下：</li>
-</ol>
-<p>json</p>
-<pre tabindex="0"><code>{
-  &#34;statusLine&#34;: {
-    &#34;type&#34;: &#34;command&#34;,
-    &#34;command&#34;: &#34;bash C:/Users/USER/.claude/statusline-command.sh&#34;
-  }
-}
-</code></pre><ol>
-<li>對應的腳本存放於 <code>~/.claude/statusline-command.sh</code></li>
-</ol>
-<h3 id="我的-statusline-腳本">我的 Statusline 腳本</h3>
-<p>( prompt 依照自己希望的狀態列顯示方式寫即可，他會直接幫你寫好 <code>statusline-command.sh</code>)</p>
-<p>腳本共顯示三行資訊：</p>
-<ul>
-<li><strong>第一行</strong>：模型名稱 ｜ context window｜ 專案目錄（Git 分支）</li>
-<li><strong>第二行</strong>：5 小時用量進度條 + 重置時間</li>
-<li><strong>第三行</strong>：7 天用量進度條 + 重置時間</li>
-</ul>
-<p>進度條以圓點呈現，並依用量百分比動態變色：</p>
-<p>用量範圍顏色&lt; 60%🟢 綠色60 ~ 80%🟡 黃色&gt; 80%🔴 紅色</p>
-<p>腳本透過 <code>jq</code> 解析 Claude Code 傳入的 JSON 資料，擷取模型名稱、語境視窗使用率、速率限制等欄位，再組合成格式化輸出。</p>
-<h3 id="前置需求安裝-jq">前置需求：安裝 jq</h3>
-<blockquote>
-<p><code>jq</code><em>並非內建工具，請依照作業系統選擇對應的安裝方式：</em></p>
+          <blockquote>
+<p>2026 年 12 月更新：補上可以直接複製的完整腳本、測試方式和常見問題。</p>
 </blockquote>
+<p>在這個客製化狀態列出現之前，我一直都是切換 <code>/usage</code> 監測當下的使用量。怕一個 token 不夠，心驚膽顫的，還剩多少 token 撐得過今天這個 issue MR 嗎…</p>
+<p>後來在 Threads 看到有人分享這個功能，發現是個好東西，立刻實作。這樣就不用一直跳出去手動查，資訊一直在眼角視野裡，專注度也高很多。</p>
+<h2 id="做完會看到什麼">做完會看到什麼</h2>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>Opus | 📝 45% | myproject (main*)
+</span></span><span style="display:flex;"><span>5 小時 ●●●●○○○○○○ 40%  重置 04/05 14:30
+</span></span><span style="display:flex;"><span>7 天   ●●○○○○○○○○ 20%  重置 04/07 09:00
+</span></span></code></pre></div><p>封面是我 4 月時的版本，現在的腳本改用中文標示，也會顯示 Git 分支。</p>
 <ul>
-<li>macOS：<code>brew install jq</code></li>
-<li>Ubuntu / Debian：<code>sudo apt install jq</code></li>
-<li>Windows（WSL）：<code>sudo apt install jq</code></li>
-<li>Windows（原生）：<code>choco install jq</code>（需先安裝 <a href="https://chocolatey.org/">Chocolatey</a>）</li>
+<li><strong>第一行</strong>：模型、context 使用量、專案資料夾和 Git 分支。分支後面的 <code>*</code> 表示有還沒提交的變更</li>
+<li><strong>第二行</strong>：5 小時用量和重置時間</li>
+<li><strong>第三行</strong>：7 天用量和重置時間</li>
 </ul>
-<h3 id="顯示效果">顯示效果</h3>
-<pre tabindex="0"><code>Claude Opus | 📝 45% | myproject (main*)
-current ●●●●○○○○○○ 40%  ○ 14:30
-weekly  ●●○○○○○○○○ 20%  ○ 04/07 09:00
-</code></pre><blockquote>
-<p><em>分支名稱後的</em><code>*</code><em>表示目前有未提交的變更。</em></p>
-</blockquote>
-<h3 id="參考資料">參考資料</h3>
-<ul>
-<li><a href="https://code.claude.com/docs/zh-TW/statusline">Claude Code 官方文件 — Statusline</a></li>
-</ul>
-<hr>
-<h3 id="番外篇隱藏彩蛋-buddy">番外篇：隱藏彩蛋 <code>/buddy</code></h3>
-<p>Claude Code 內藏一個彩蛋指令 <code>/buddy</code>，可以召喚一隻專屬的「coding 夥伴」陪你 coding，純粹娛樂性質，大家開始曬 claude code 寵物，於是有人還稱之為 🐾 寵物展 🐾 ( ㄏ ㄟ ˊ ~~~ 另類寵物展，脆友們總是創意十足 )</p>
-<h3 id="使用方式">使用方式</h3>
-<p>在 Claude Code 中輸入：</p>
-<pre tabindex="0"><code>/buddy
-</code></pre><p>系統會隨機召喚一隻夥伴，以卡片形式顯示其名字、稀有度、類型、個性描述與屬性數值。</p>
-<h3 id="卡片範例">卡片範例</h3>
-<p>以我自己首抽 <strong>Warble</strong>（幽靈型）為例：</p>
+<p>顏色會跟著百分比變化：未滿 60% 是綠色，60～79% 是黃色，80% 以上是紅色。不用看數字，瞄到紅色就知道該收斂一點了。</p>
+<p>Statusline 在自己的電腦上執行，不會消耗 token。</p>
+<h2 id="兩種做法先選一種">兩種做法，先選一種</h2>
+<table>
+<thead>
+<tr>
+<th>做法</th>
+<th>適合誰</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>用 <code>/statusline</code> 描述需求，讓 Claude Code 產生腳本</td>
+<td>想快速完成，或想要自己的版面</td>
+</tr>
+<tr>
+<td>複製這篇的腳本</td>
+<td>想要和上面一樣的畫面，或想知道腳本怎麼運作</td>
+</tr>
+</tbody>
+</table>
+<h3 id="做法一直接用說的">做法一：直接用說的</h3>
+<p>在 Claude Code 輸入 <code>/statusline</code>，後面接上想看到的內容：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>/statusline 第一行顯示模型、context 百分比、資料夾和 Git 分支；第二、三行用圓點進度條顯示 5 小時和 7 天用量與重置時間
+</span></span></code></pre></div><p>它會產生腳本，也會一併更新設定檔。我一開始就是這樣做的。</p>
+<h3 id="做法二複製腳本">做法二：複製腳本</h3>
+<h4 id="1-安裝-jq">1. 安裝 jq</h4>
+<p>腳本用 <code>jq</code> 讀取 Claude Code 傳來的 JSON 資料，需要先安裝：</p>
+<table>
+<thead>
+<tr>
+<th>作業系統</th>
+<th>指令</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>macOS</td>
+<td><code>brew install jq</code></td>
+</tr>
+<tr>
+<td>Ubuntu／Debian、WSL</td>
+<td><code>sudo apt install jq</code></td>
+</tr>
+<tr>
+<td>Windows</td>
+<td><code>winget install jqlang.jq</code></td>
+</tr>
+</tbody>
+</table>
+<p>Windows 還需要 <a href="https://git-scm.com/downloads/win">Git for Windows</a>，腳本會透過其中的 Git Bash 執行。裝完後重新開啟終端機，輸入 <code>jq --version</code>，看得到版本號就可以繼續。</p>
+<h4 id="2-建立腳本">2. 建立腳本</h4>
+<p>把下面的內容存成 <code>~/.claude/statusline-command.sh</code>。在 Windows 上，這個位置是 <code>C:\Users\你的使用者名稱\.claude\</code>。</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span><span style="color:#75715e">#!/bin/bash
+</span></span></span><span style="display:flex;"><span><span style="color:#75715e"></span><span style="color:#75715e"># 一次取出所有欄位，先移除控制字元，再用 \x1f 隔開</span>
+</span></span><span style="display:flex;"><span>IFS<span style="color:#f92672">=</span><span style="color:#e6db74">$&#39;\x1f&#39;</span> read -r model dir context used5 reset5 used7 reset7 &lt; &lt;<span style="color:#f92672">(</span>jq -r <span style="color:#e6db74">&#39;[
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">  .model.display_name,
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">  .workspace.current_dir,
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">  (.context_window.used_percentage // 0 | floor),
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">  (.rate_limits.five_hour.used_percentage | numbers | floor) // &#34;&#34;,
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">  .rate_limits.five_hour.resets_at // &#34;&#34;,
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">  (.rate_limits.seven_day.used_percentage | numbers | floor) // &#34;&#34;,
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">  .rate_limits.seven_day.resets_at // &#34;&#34;
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">] | map(tostring | gsub(&#34;[[:cntrl:]]&#34;; &#34;&#34;)) | join(&#34;\u001f&#34;)&#39;</span> | tr -d <span style="color:#e6db74">&#39;\r&#39;</span><span style="color:#f92672">)</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>cyan<span style="color:#f92672">=</span><span style="color:#e6db74">$&#39;\033[36m&#39;</span>; green<span style="color:#f92672">=</span><span style="color:#e6db74">$&#39;\033[32m&#39;</span>; yellow<span style="color:#f92672">=</span><span style="color:#e6db74">$&#39;\033[33m&#39;</span>; red<span style="color:#f92672">=</span><span style="color:#e6db74">$&#39;\033[31m&#39;</span>; reset<span style="color:#f92672">=</span><span style="color:#e6db74">$&#39;\033[0m&#39;</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 未滿 60% 綠色，60～79% 黃色，80% 以上紅色</span>
+</span></span><span style="display:flex;"><span>color<span style="color:#f92672">()</span> <span style="color:#f92672">{</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#66d9ef">if</span> <span style="color:#f92672">((</span> $1 &gt;<span style="color:#f92672">=</span> <span style="color:#ae81ff">80</span> <span style="color:#f92672">))</span>; <span style="color:#66d9ef">then</span> echo <span style="color:#e6db74">&#34;</span>$red<span style="color:#e6db74">&#34;</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#66d9ef">elif</span> <span style="color:#f92672">((</span> $1 &gt;<span style="color:#f92672">=</span> <span style="color:#ae81ff">60</span> <span style="color:#f92672">))</span>; <span style="color:#66d9ef">then</span> echo <span style="color:#e6db74">&#34;</span>$yellow<span style="color:#e6db74">&#34;</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#66d9ef">else</span> echo <span style="color:#e6db74">&#34;</span>$green<span style="color:#e6db74">&#34;</span>; <span style="color:#66d9ef">fi</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">}</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># Unix 時間轉成日期時間：前面是 Linux 和 Git Bash 的寫法，後面是 macOS</span>
+</span></span><span style="display:flex;"><span>time_text<span style="color:#f92672">()</span> <span style="color:#f92672">{</span> date -d <span style="color:#e6db74">&#34;@</span>$1<span style="color:#e6db74">&#34;</span> <span style="color:#e6db74">&#39;+%m/%d %H:%M&#39;</span> 2&gt;/dev/null <span style="color:#f92672">||</span> date -r <span style="color:#e6db74">&#34;</span>$1<span style="color:#e6db74">&#34;</span> <span style="color:#e6db74">&#39;+%m/%d %H:%M&#39;</span>; <span style="color:#f92672">}</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 參數依序是：顯示名稱、用量百分比、重置時間</span>
+</span></span><span style="display:flex;"><span>limit_line<span style="color:#f92672">()</span> <span style="color:#f92672">{</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#66d9ef">if</span> <span style="color:#f92672">[</span> -z <span style="color:#e6db74">&#34;</span>$2<span style="color:#e6db74">&#34;</span> <span style="color:#f92672">]</span>; <span style="color:#66d9ef">then</span> echo <span style="color:#e6db74">&#34;</span>$1<span style="color:#e6db74"> 等待資料&#34;</span>; <span style="color:#66d9ef">return</span>; <span style="color:#66d9ef">fi</span>
+</span></span><span style="display:flex;"><span>  local filled<span style="color:#f92672">=</span><span style="color:#66d9ef">$((</span> <span style="color:#f92672">(</span>$2 <span style="color:#f92672">+</span> <span style="color:#ae81ff">5</span><span style="color:#f92672">)</span> <span style="color:#f92672">/</span> <span style="color:#ae81ff">10</span> <span style="color:#66d9ef">))</span> dots<span style="color:#f92672">=</span><span style="color:#e6db74">&#34;&#34;</span> i
+</span></span><span style="display:flex;"><span>  <span style="color:#66d9ef">for</span> <span style="color:#f92672">((</span>i <span style="color:#f92672">=</span> 0; i &lt; 10; i++<span style="color:#f92672">))</span>; <span style="color:#66d9ef">do</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">if</span> <span style="color:#f92672">((</span> i &lt; filled <span style="color:#f92672">))</span>; <span style="color:#66d9ef">then</span> dots<span style="color:#f92672">+=</span><span style="color:#e6db74">&#34;●&#34;</span>; <span style="color:#66d9ef">else</span> dots<span style="color:#f92672">+=</span><span style="color:#e6db74">&#34;○&#34;</span>; <span style="color:#66d9ef">fi</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#66d9ef">done</span>
+</span></span><span style="display:flex;"><span>  echo <span style="color:#e6db74">&#34;</span>$1<span style="color:#e6db74"> </span><span style="color:#66d9ef">$(</span>color <span style="color:#e6db74">&#34;</span>$2<span style="color:#e6db74">&#34;</span><span style="color:#66d9ef">)</span><span style="color:#e6db74">${</span>dots<span style="color:#e6db74">}${</span>reset<span style="color:#e6db74">}</span><span style="color:#e6db74"> </span>$2<span style="color:#e6db74">%  重置 </span><span style="color:#66d9ef">$(</span>time_text <span style="color:#e6db74">&#34;</span>$3<span style="color:#e6db74">&#34;</span><span style="color:#66d9ef">)</span><span style="color:#e6db74">&#34;</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">}</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># Git 分支，有未提交的變更就加上 *（關閉 fsmonitor，避免執行專案設定裡的程式）</span>
+</span></span><span style="display:flex;"><span>branch<span style="color:#f92672">=</span><span style="color:#66d9ef">$(</span>git -C <span style="color:#e6db74">&#34;</span>$dir<span style="color:#e6db74">&#34;</span> branch --show-current 2&gt;/dev/null<span style="color:#66d9ef">)</span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">if</span> <span style="color:#f92672">[</span> -n <span style="color:#e6db74">&#34;</span>$branch<span style="color:#e6db74">&#34;</span> <span style="color:#f92672">]</span>; <span style="color:#66d9ef">then</span>
+</span></span><span style="display:flex;"><span>  git -C <span style="color:#e6db74">&#34;</span>$dir<span style="color:#e6db74">&#34;</span> -c core.fsmonitor<span style="color:#f92672">=</span>false diff --no-ext-diff --quiet HEAD 2&gt;/dev/null <span style="color:#f92672">||</span> branch<span style="color:#f92672">+=</span><span style="color:#e6db74">&#34;*&#34;</span>
+</span></span><span style="display:flex;"><span>  branch<span style="color:#f92672">=</span><span style="color:#e6db74">&#34; (</span>$branch<span style="color:#e6db74">)&#34;</span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">fi</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>echo <span style="color:#e6db74">&#34;</span><span style="color:#e6db74">${</span>cyan<span style="color:#e6db74">}${</span>model<span style="color:#e6db74">}${</span>reset<span style="color:#e6db74">}</span><span style="color:#e6db74"> | 📝 </span><span style="color:#66d9ef">$(</span>color <span style="color:#e6db74">&#34;</span>$context<span style="color:#e6db74">&#34;</span><span style="color:#66d9ef">)</span><span style="color:#e6db74">${</span>context<span style="color:#e6db74">}</span><span style="color:#e6db74">%</span><span style="color:#e6db74">${</span>reset<span style="color:#e6db74">}</span><span style="color:#e6db74"> | </span><span style="color:#e6db74">${</span>dir##*[/<span style="color:#ae81ff">\\</span>]<span style="color:#e6db74">}${</span>branch<span style="color:#e6db74">}</span><span style="color:#e6db74">&#34;</span>
+</span></span><span style="display:flex;"><span>echo <span style="color:#e6db74">&#34;</span><span style="color:#66d9ef">$(</span>limit_line <span style="color:#e6db74">&#39;5 小時&#39;</span> <span style="color:#e6db74">&#34;</span>$used5<span style="color:#e6db74">&#34;</span> <span style="color:#e6db74">&#34;</span>$reset5<span style="color:#e6db74">&#34;</span><span style="color:#66d9ef">)</span><span style="color:#e6db74">&#34;</span>
+</span></span><span style="display:flex;"><span>echo <span style="color:#e6db74">&#34;</span><span style="color:#66d9ef">$(</span>limit_line <span style="color:#e6db74">&#39;7 天  &#39;</span> <span style="color:#e6db74">&#34;</span>$used7<span style="color:#e6db74">&#34;</span> <span style="color:#e6db74">&#34;</span>$reset7<span style="color:#e6db74">&#34;</span><span style="color:#66d9ef">)</span><span style="color:#e6db74">&#34;</span>
+</span></span></code></pre></div><h4 id="3-修改設定檔">3. 修改設定檔</h4>
+<p>打開 <code>~/.claude/settings.json</code>，加入 <code>statusLine</code>。檔案裡如果已經有其他設定，保留原本的內容，只加這一段：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"><code class="language-json" data-lang="json"><span style="display:flex;"><span>{
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;statusLine&#34;</span>: {
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">&#34;type&#34;</span>: <span style="color:#e6db74">&#34;command&#34;</span>,
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">&#34;command&#34;</span>: <span style="color:#e6db74">&#34;bash ~/.claude/statusline-command.sh&#34;</span>
+</span></span><span style="display:flex;"><span>  }
+</span></span><span style="display:flex;"><span>}
+</span></span></code></pre></div><p>Windows 如果要寫完整路徑，請用 <code>/</code>，例如 <code>C:/Users/你的使用者名稱/.claude/statusline-command.sh</code>。用 <code>\</code> 會找不到檔案，而且畫面上不會有明顯的錯誤訊息。</p>
+<h4 id="4-先測試再打開-claude-code">4. 先測試，再打開 Claude Code</h4>
+<p>用一筆假資料執行腳本。Windows 請在 Git Bash 裡執行：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span>echo <span style="color:#e6db74">&#39;{&#34;model&#34;:{&#34;display_name&#34;:&#34;Opus&#34;},&#34;workspace&#34;:{&#34;current_dir&#34;:&#34;.&#34;},&#34;context_window&#34;:{&#34;used_percentage&#34;:45},&#34;rate_limits&#34;:{&#34;five_hour&#34;:{&#34;used_percentage&#34;:40,&#34;resets_at&#34;:1800000000},&#34;seven_day&#34;:{&#34;used_percentage&#34;:85,&#34;resets_at&#34;:1800400000}}}&#39;</span> | bash ~/.claude/statusline-command.sh
+</span></span></code></pre></div><p>看到三行資訊，而且 7 天用量是紅色，就表示腳本正常。接著打開 Claude Code 傳一則訊息，狀態列就會換成真實資料。</p>
+<h2 id="想改成自己的樣子">想改成自己的樣子</h2>
+<table>
+<thead>
+<tr>
+<th>想調整的地方</th>
+<th>改哪裡</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>變色的門檻</td>
+<td><code>color()</code> 裡的 <code>80</code> 和 <code>60</code></td>
+</tr>
+<tr>
+<td>進度條符號</td>
+<td><code>●</code> 和 <code>○</code></td>
+</tr>
+<tr>
+<td>時間格式</td>
+<td><code>time_text()</code> 裡的 <code>%m/%d %H:%M</code></td>
+</tr>
+<tr>
+<td>不看某一行</td>
+<td>刪掉最後對應的 <code>echo</code></td>
+</tr>
+</tbody>
+</table>
+<p>Claude Code 還會傳來費用、工作時間等資料，完整欄位可以查<a href="https://code.claude.com/docs/zh-TW/statusline">官方文件</a>。</p>
+<h2 id="沒有正常顯示時">沒有正常顯示時</h2>
+<table>
+<thead>
+<tr>
+<th>狀況</th>
+<th>可能的原因</th>
+<th>怎麼處理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>狀態列整個空白</td>
+<td>腳本出錯，或路徑用了 <code>\</code></td>
+<td>先跑上面的測試指令，再檢查路徑</td>
+</tr>
+<tr>
+<td>狀態列整個空白，但測試正常</td>
+<td>還沒有信任這個工作資料夾</td>
+<td>重新開啟 Claude Code，接受信任提示</td>
+</tr>
+<tr>
+<td>出現 <code>jq: command not found</code></td>
+<td>沒裝 <code>jq</code>，或終端機還沒重開</td>
+<td>確認 <code>jq --version</code> 有結果</td>
+</tr>
+<tr>
+<td>用量顯示「等待資料」</td>
+<td>還沒收到第一次回應，或方案沒有提供用量資料</td>
+<td>先傳一則訊息。官方說明目前提供給 Pro、Max 和 Ultra 訂閱者</td>
+</tr>
+<tr>
+<td>context 和 <code>/context</code> 的數字不同</td>
+<td>狀態列使用上一次回應的數字</td>
+<td>有落差是正常的，以 <code>/context</code> 為準</td>
+</tr>
+</tbody>
+</table>
+<p>還沒拿到資料時，腳本刻意不顯示 0%，因為那樣看起來像額度都沒用到，反而容易誤會。</p>
+<p>還是找不到原因的話，可以用 <code>claude --debug</code> 啟動，查看腳本的錯誤訊息。</p>
+<h2 id="番外篇我的-coding-夥伴-warble">番外篇：我的 coding 夥伴 Warble</h2>
+<p>Claude Code 曾經藏了一個彩蛋指令 <code>/buddy</code>，可以召喚一隻專屬的 coding 夥伴。大家開始曬自己的寵物，還有人稱它為 🐾 寵物展 🐾。</p>
+<p>我首抽到的是幽靈型的 <strong>Warble</strong>：</p>
 <p><img src="/images/post/medium/20260405_claude_code_statusline-02.png" alt="Claude Code /buddy 寵物 Warble（幽靈型）的屬性畫面" width="417" height="601" loading="lazy" decoding="async"></p>
-<pre tabindex="0"><code>稀有度：⭐⭐ UNCOMMON
-類型：GHOST
-</code></pre><p>這是 claude code 給我的解釋</p>
-<pre tabindex="0"><code>一隻有耐心的幽靈，會在你 debug 時輕聲哼歌，享受幫你理清思路的過程，
-但偶爾會被牠覺得好笑的程式碼註解分心。
-
-DEBUGGING  ░░░░░░░░░░  9       除錯能力
-PATIENCE   ██████████  87      耐心
-CHAOS      █████░░░░░  52      混沌值
-WISDOM     ██░░░░░░░░  17      智慧
-SNARK      ████░░░░░░  46      毒舌度
-</code></pre><hr>
-<p>不過這個數值組合真的很有趣 😂</p>
+<p>這個數值組合真的很有趣 😂</p>
 <ul>
-<li><strong>耐心 87</strong> 但<strong>除錯能力 9</strong> — 牠陪你 debug 陪得超有耐心，但根本不會 debug，純粹精神支持</li>
-<li><strong>智慧 17</strong> — 不聰明但充滿自信</li>
-<li><strong>毒舌 46</strong> — 偶爾會酸你一下但又不太狠</li>
+<li><strong>耐心 87，除錯能力 9</strong>：陪你 debug 陪得超有耐心，但根本不會 debug，純粹精神支持</li>
+<li><strong>智慧 17</strong>：不聰明但充滿自信</li>
+<li><strong>毒舌 46</strong>：偶爾會酸你一下，但又不太狠</li>
 </ul>
-<p>是個會在旁邊哼歌、看到你的爛註解忍不住笑出來、然後給你一個「加油喔」的靈體夥伴 👻</p>
-<h3 id="互動指令">互動指令</h3>
-<p>指令說明<code>/buddy</code>召喚夥伴說出夥伴的名字與牠互動，</p>
-<p>聽聽牠的看法<code>/buddy pet</code>摸摸牠 🐾</p>
-<p><code>/buddy off</code>關閉夥伴</p>
-<blockquote>
-<p><em>夥伴不會佔用你的 token 用量。</em></p>
-</blockquote>
+<p>是個會在旁邊哼歌、看到你的爛註解忍不住笑出來，然後給你一個「加油喔」的靈體夥伴 👻</p>
+<p>現在 <code>/buddy</code> 已經不在官方的指令清單裡，就當作留念吧。</p>
+<h2 id="參考資料">參考資料</h2>
+<ul>
+<li><a href="https://code.claude.com/docs/zh-TW/statusline">Claude Code 官方文件：自訂狀態列</a></li>
+<li><a href="https://code.claude.com/docs/zh-TW/overview">Claude Code 官方文件：開始使用</a></li>
+</ul>
 <hr>
-<p><em>封面圖片：Statusline</em></p>
+<p><em>封面圖片：我的 Statusline 畫面</em></p>
 <p><em>本文原發佈於 <a href="https://jiangsdesign.medium.com/p/51763bdf3f7e">Medium</a></em></p>
 
         </div>
@@ -410,12 +534,11 @@ SNARK      ████░░░░░░  46      毒舌度
                 aria-label="2026 年 3 月 30 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-03-31" data-count="0" data-level="0"
                 aria-label="2026 年 3 月 31 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><span class="writing-footprint__month" aria-hidden="true">4月</span><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-01" data-count="0" data-level="0"
                 aria-label="2026 年 4 月 1 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-02" data-count="0" data-level="0"
-                aria-label="2026 年 4 月 2 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><a class="writing-footprint__cell" data-day="2026-04-03" data-count="1" data-level="1" href="/blog/20260403_claude_code_setup/"
-                aria-label="2026 年 4 月 3 日，1 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></a>
-              <template><ul><li><a href="/blog/20260403_claude_code_setup/">Claude Code 設定與 Statusline 實作紀錄</a></li></ul></template><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-04" data-count="0" data-level="0"
+                aria-label="2026 年 4 月 2 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-03" data-count="0" data-level="0"
+                aria-label="2026 年 4 月 3 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-04" data-count="0" data-level="0"
                 aria-label="2026 年 4 月 4 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><a class="writing-footprint__cell" data-day="2026-04-05" data-count="1" data-level="1" href="/blog/20260405_claude_code_statusline/"
                 aria-label="2026 年 4 月 5 日，1 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></a>
-              <template><ul><li><a href="/blog/20260405_claude_code_statusline/">Claude Code Statusline 實作筆記</a></li></ul></template></div><div class="writing-footprint__week writing-footprint__week--wide"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-06" data-count="0" data-level="0"
+              <template><ul><li><a href="/blog/20260405_claude_code_statusline/">Claude Code Statusline 實作筆記：把用量和 Git 分支放進狀態列</a></li></ul></template></div><div class="writing-footprint__week writing-footprint__week--wide"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-06" data-count="0" data-level="0"
                 aria-label="2026 年 4 月 6 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-07" data-count="0" data-level="0"
                 aria-label="2026 年 4 月 7 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-08" data-count="0" data-level="0"
                 aria-label="2026 年 4 月 8 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><a class="writing-footprint__cell" data-day="2026-04-09" data-count="1" data-level="1" href="/blog/20260409_gtm_ga_setup/"
@@ -686,11 +809,11 @@ SNARK      ████░░░░░░  46      毒舌度
   <h2 id="related-title" class="h5 fw-bold mb-3">相關文章</h2>
   <ul class="list-unstyled related-posts__list">
     <li>
-      <a class="related-posts__link" href="/blog/20260403_claude_code_setup/">
-        <img src="https://viccjiang.com/images/post/post-20260403.jpg" alt="" width="96" height="72" loading="lazy" decoding="async">
+      <a class="related-posts__link" href="/blog/ai-era-engineer-value/">
+        <img src="https://viccjiang.com/images/post/ai-era-engineer-value.png" alt="" width="96" height="72" loading="lazy" decoding="async">
         <span class="related-posts__text">
-          <span class="related-posts__title">Claude Code 設定與 Statusline 實作紀錄</span>
-          <time datetime="2026-04-03">2026 年 4 月 3 日</time>
+          <span class="related-posts__title">AI 時代，工程師的下一步：把自己的價值說清楚</span>
+          <time datetime="2026-11-25">2026 年 11 月 25 日</time>
         </span>
       </a>
     </li>

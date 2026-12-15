@@ -53,19 +53,12 @@
 背景說明 主要是因為工作上有串接過的經驗分享。 透過 Google Tag Manager（GTM） 搭配 Google Analytics 4（GA4），追蹤頁面特定區塊的曝光與互動行為。</description>
     </item>
     <item>
-      <title>Claude Code Statusline 實作筆記</title>
+      <title>Claude Code Statusline 實作筆記：把用量和 Git 分支放進狀態列</title>
       <link>https://viccjiang.com/blog/20260405_claude_code_statusline/</link>
       <pubDate>Sun, 05 Apr 2026 12:28:34 +0800</pubDate>
       <guid>https://viccjiang.com/blog/20260405_claude_code_statusline/</guid>
-      <description>實作紀錄 Statusline 狀態列 + 附加番外篇之隱藏彩蛋 /buddy
-在這個客製化狀態列出現之前我一直都是切換 /usage 監測我當下使用量，怕一個 token 不夠，心驚膽顫的，還剩多少 token 撐得過今天這個 issue MR 嗎…</description>
-    </item>
-    <item>
-      <title>Claude Code 設定與 Statusline 實作紀錄</title>
-      <link>https://viccjiang.com/blog/20260403_claude_code_setup/</link>
-      <pubDate>Fri, 03 Apr 2026 18:00:00 +0800</pubDate>
-      <guid>https://viccjiang.com/blog/20260403_claude_code_setup/</guid>
-      <description>Claude Code 是什麼？ Claude Code 是 Anthropic 推出的 CLI 開發工具，可以直接在終端機中與 Claude AI 互動，協助你完成程式開發、除錯、重構等工作。</description>
+      <description>2026 年 12 月更新：補上可以直接複製的完整腳本、測試方式和常見問題。
+在這個客製化狀態列出現之前，我一直都是切換 /usage 監測當下的使用量。怕一個 token 不夠，心驚膽顫的，還剩多少 token 撐得過今天這個 issue MR 嗎…</description>
     </item>
     <item>
       <title>2026 後端工程師體驗營</title>
