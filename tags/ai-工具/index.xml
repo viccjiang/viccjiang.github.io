@@ -6,8 +6,17 @@
     <description>Recent content in AI 工具 on JIANGs Daily LAB</description>
     <generator>Hugo -- gohugo.io</generator>
     <language>zh-Hant-TW</language>
-    <lastBuildDate>Wed, 25 Nov 2026 21:25:48 +0800</lastBuildDate>
+    <lastBuildDate>Wed, 16 Dec 2026 12:00:00 +0800</lastBuildDate>
     <atom:link href="https://viccjiang.com/tags/ai-%E5%B7%A5%E5%85%B7/index.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>Claude Code /buddy 回來了！我孵到一隻嘴很壞的海豹</title>
+      <link>https://viccjiang.com/blog/20261216_claude_code_buddy/</link>
+      <pubDate>Wed, 16 Dec 2026 12:00:00 +0800</pubDate>
+      <guid>https://viccjiang.com/blog/20261216_claude_code_buddy/</guid>
+      <description>昨天才剛更新完 Claude Code Statusline 的文章，我在番外篇的最後寫了這句話：
+現在 /buddy 已經不在官方的指令清單裡，就當作留念吧。
+結果今天打開 Claude Code 桌面版，它回來了。這個臉打得也太快 😂</description>
+    </item>
     <item>
       <title>AI 時代，工程師的下一步：把自己的價值說清楚</title>
       <link>https://viccjiang.com/blog/ai-era-engineer-value/</link>
