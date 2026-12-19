@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>AWS on JIANGs Daily LAB</title>
+    <link>https://viccjiang.com/tags/aws/</link>
+    <description>Recent content in AWS on JIANGs Daily LAB</description>
+    <generator>Hugo -- gohugo.io</generator>
+    <language>zh-Hant-TW</language>
+    <lastBuildDate>Sat, 19 Dec 2026 18:00:00 +0800</lastBuildDate>
+    <atom:link href="https://viccjiang.com/tags/aws/index.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>前端工程師學 AWS：雲端架構部署直播班心得</title>
+      <link>https://viccjiang.com/blog/aws-cloud-deploy-class/</link>
+      <pubDate>Sat, 19 Dec 2026 18:00:00 +0800</pubDate>
+      <guid>https://viccjiang.com/blog/aws-cloud-deploy-class/</guid>
+      <description>身為一個低調的六角鐵粉，我從當初為了轉職學習切版、前端開發，到今年陸續參與 AI、Node.js 後端開發及 AWS 雲端架構部署直播班，學習的目的也逐漸從轉職，轉變為拓展自己的技術視野。
+這篇想記錄的，是一個前端工程師初次接觸 AWS 的過程：為什麼想學、實作時卡在哪裡，以及上完課之後的想法。
+把時間買回來 隨著年紀增長，我越來越重視時間的價值。</description>
+    </item>
+  </channel>
+</rss>

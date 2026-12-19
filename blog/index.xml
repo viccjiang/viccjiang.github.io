@@ -9,6 +9,15 @@
     <lastBuildDate>Tue, 29 Oct 2019 13:49:23 +0800</lastBuildDate>
     <atom:link href="https://viccjiang.com/blog/index.xml" rel="self" type="application/rss+xml" />
     <item>
+      <title>前端工程師學 AWS：雲端架構部署直播班心得</title>
+      <link>https://viccjiang.com/blog/aws-cloud-deploy-class/</link>
+      <pubDate>Sat, 19 Dec 2026 18:00:00 +0800</pubDate>
+      <guid>https://viccjiang.com/blog/aws-cloud-deploy-class/</guid>
+      <description>身為一個低調的六角鐵粉，我從當初為了轉職學習切版、前端開發，到今年陸續參與 AI、Node.js 後端開發及 AWS 雲端架構部署直播班，學習的目的也逐漸從轉職，轉變為拓展自己的技術視野。
+這篇想記錄的，是一個前端工程師初次接觸 AWS 的過程：為什麼想學、實作時卡在哪裡，以及上完課之後的想法。
+把時間買回來 隨著年紀增長，我越來越重視時間的價值。</description>
+    </item>
+    <item>
       <title>Claude Code /buddy 回來了！我孵到一隻嘴很壞的海豹</title>
       <link>https://viccjiang.com/blog/20261216_claude_code_buddy/</link>
       <pubDate>Wed, 16 Dec 2026 12:00:00 +0800</pubDate>
