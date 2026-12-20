@@ -289,14 +289,15 @@
 <p>我用 DBeaver 透過 SSH Tunnel 連線資料庫時，出現了這個錯誤：</p>
 <div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>Error establishing SSHJ tunnel
 </span></span><span style="display:flex;"><span>Connect timed out
-</span></span></code></pre></div><p>「連線逾時」和「帳號密碼錯誤」是兩種不同的問題。逾時通常表示請求根本沒有順利到達資料庫，可以先從網路查起：</p>
+</span></span></code></pre></div><p>看到 <code>SSHJ tunnel</code>，代表問題出在建立 SSH 通道的階段，還沒連到資料庫。所以要先確認 EC2 能不能連線，通道建立成功後，再往資料庫查：</p>
 <ol>
 <li>EC2 主機能不能連線？它的 Security Group 有沒有允許我的 IP 使用 SSH（Port 22）？</li>
-<li>資料庫的 Security Group，有沒有允許應用程式連進來？</li>
+<li>SSH Tunnel 的主機、使用者名稱和金鑰設定是否正確？</li>
+<li>通道建立後還是連不上，再檢查資料庫的 Security Group，有沒有允許 EC2 連進來？</li>
 <li>資料庫的 Port 是否正確？MySQL 預設是 3306，PostgreSQL 預設是 5432。</li>
-<li>應用程式和資料庫是否在同一個 VPC，或有可以互通的網路路徑？</li>
+<li>EC2 和資料庫是否在同一個 VPC，或有可以互通的網路路徑？</li>
 </ol>
-<p>開放來源時，可以指定應用程式所在的 Security Group，不要為了方便就把資料庫開放給所有 IP。</p>
+<p>開放來源時，可以指定 EC2 所在的 Security Group，不要為了方便就把資料庫開放給所有 IP。</p>
 <p>這次經驗也讓我理解，資料庫連不上，不一定是資料庫本身出問題，也可能在建立連線的途中就被擋下來了。</p>
 <h3 id="public-ip-變動">Public IP 變動</h3>
 <p>我遇到的，是自己電腦對外的 Public IP 變了。Security Group 如果只允許特定來源 IP，原本正常的 SSH 連線就會突然失效。遇到「昨天可以，今天不行」的狀況，可以先確認目前的對外 IP，再更新規則，不要為了省事就開放給所有來源。</p>
