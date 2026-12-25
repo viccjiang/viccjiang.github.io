@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head>
+  <meta charset="utf-8">
+  <title>程式合併之後，CI/CD 到底做了哪些事？ | JIANGs Daily LAB</title>
+<meta name="description" content="從部落格的 GitHub Actions 到前端專案的 GitLab CI，整理每一關在檢查什麼，以及為什麼 lint 和 typecheck 放最前面、e2e 移到部署之後。">
+<link rel="canonical" href="https://viccjiang.com/blog/ci-cd-what-it-does/">
+
+<meta property="og:site_name" content="JIANGs Daily LAB">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:title" content="程式合併之後，CI/CD 到底做了哪些事？">
+<meta property="og:description" content="從部落格的 GitHub Actions 到前端專案的 GitLab CI，整理每一關在檢查什麼，以及為什麼 lint 和 typecheck 放最前面、e2e 移到部署之後。">
+<meta property="og:url" content="https://viccjiang.com/blog/ci-cd-what-it-does/">
+<meta property="og:image" content="https://viccjiang.com/images/post/ci-cd-what-it-does.jpg">
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-12-25T10:00:00&#43;08:00">
+<meta property="article:modified_time" content="2026-12-25T10:00:00&#43;08:00">
+<meta property="article:section" content="技術筆記">
+<meta property="article:tag" content="CI/CD">
+<meta property="article:tag" content="GitHub Actions">
+<meta property="article:tag" content="GitLab">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="程式合併之後，CI/CD 到底做了哪些事？">
+<meta name="twitter:description" content="從部落格的 GitHub Actions 到前端專案的 GitLab CI，整理每一關在檢查什麼，以及為什麼 lint 和 typecheck 放最前面、e2e 移到部署之後。">
+<meta name="twitter:image" content="https://viccjiang.com/images/post/ci-cd-what-it-does.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","articleSection":"技術筆記","author":{"@type":"Person","image":"https://viccjiang.com/images/author.jpg","name":"Jiang","sameAs":["https://github.com/viccjiang","https://jiangsdesign.medium.com/"],"url":"https://viccjiang.com/about/"},"dateModified":"2026-12-25T10:00:00+08:00","datePublished":"2026-12-25T10:00:00+08:00","description":"從部落格的 GitHub Actions 到前端專案的 GitLab CI，整理每一關在檢查什麼，以及為什麼 lint 和 typecheck 放最前面、e2e 移到部署之後。","headline":"程式合併之後，CI/CD 到底做了哪些事？","image":["https://viccjiang.com/images/post/ci-cd-what-it-does.jpg"],"inLanguage":"zh-Hant-TW","keywords":"CI/CD, GitHub Actions, GitLab","mainEntityOfPage":{"@id":"https://viccjiang.com/blog/ci-cd-what-it-does/","@type":"WebPage"},"publisher":{"@type":"Person","image":"https://viccjiang.com/images/author.jpg","name":"Jiang","sameAs":["https://github.com/viccjiang","https://jiangsdesign.medium.com/"],"url":"https://viccjiang.com/about/"},"url":"https://viccjiang.com/blog/ci-cd-what-it-does/"}</script>
+
+  
+  <meta name="google-adsense-account" content="ca-pub-6405852820707402">
+  
+
+  <!-- Theme (dark mode) — 必須儘早執行，避免閃爍 -->
+  <script>
+    (function () {
+      try {
+        var stored = localStorage.getItem('theme');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var theme = stored || (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- mobile responsive meta -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  
+  <meta name="author" content="Jiang">
+
+
+  <meta name="generator" content="Hugo 0.120.4">
+
+  <!-- plugins -->
+  
+  <link rel="stylesheet" href="https://viccjiang.com/plugins/bootstrap/5.3.9/bootstrap.min.css" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX">
+  
+  <link rel="stylesheet" href="https://viccjiang.com/plugins/themify-icons/themify-icons.css">
+  
+
+  <!-- Main Stylesheet -->
+  <link rel="stylesheet" href="/scss/style.min.8a4f76225d685923f94c3646fec0012594c005fcd4cab57f981c13038869160f.css" integrity="sha256-ik92Il1oWSP5TDZG/sABJZTABfzUyrV/mBwTA4hpFg8=" media="screen">
+
+  <!--Favicon-->
+  <link rel="icon" href="https://viccjiang.com/images/favicon.png" type="image/png" sizes="16x16">
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-JMV8187M77"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-JMV8187M77');
+  </script>
+  
+
+</head>
+<body><!-- navigation -->
+<header class="navigation">
+  <div class="container">
+    
+    <nav class="navbar navbar-expand-lg navbar-white bg-transparent border-bottom ps-0 pe-3">
+      <a class="navbar-brand mobile-view" href="https://viccjiang.com/"><img class="img-fluid"
+          src="https://viccjiang.com/images/logo.png" alt="JIANGs Daily LAB" width="65" height="39"></a>
+      <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navigation" aria-controls="navigation" aria-expanded="false" aria-label="開啟選單">
+        <i class="ti-menu h3"></i>
+      </button>
+
+      <div class="collapse navbar-collapse text-center" id="navigation">
+        <div class="desktop-view">
+          <ul class="navbar-nav me-auto">
+            
+            <li class="nav-item">
+              <a class="nav-link" href="https://github.com/viccjiang" target="_blank" rel="noopener" title="GitHub" aria-label="GitHub"><i class="ti-github"></i></a>
+            </li>
+            
+            <li class="nav-item">
+              <a class="nav-link" href="https://www.pinkoi.com/store/zhexiemao" target="_blank" rel="noopener" title="Pinkoi" aria-label="Pinkoi"><i class="ti-link"></i></a>
+            </li>
+            
+            <li class="nav-item">
+              <a class="nav-link" href="https://jiangsdesign.medium.com/" target="_blank" rel="noopener" title="Medium" aria-label="Medium"><i class="ti-pencil-alt"></i></a>
+            </li>
+            
+            <li class="nav-item">
+              <a class="nav-link" href="https://www.linkedin.com/in/wen-qing-jiang-351a04131" target="_blank" rel="noopener" title="LinkedIn" aria-label="LinkedIn"><i class="ti-linkedin"></i></a>
+            </li>
+            
+          </ul>
+        </div>
+
+        <a class="navbar-brand mx-auto desktop-view" href="https://viccjiang.com/"><img class="img-fluid"
+            src="https://viccjiang.com/images/logo.png" alt="JIANGs Daily LAB" width="65" height="39"></a>
+
+        <ul class="navbar-nav">
+          
+          
+          <li class="nav-item">
+            <a class="nav-link" href="https://viccjiang.com/blog">所有文章</a>
+          </li>
+          
+          
+          
+          <li class="nav-item">
+            <a class="nav-link" href="https://viccjiang.com/tags">標籤</a>
+          </li>
+          
+          
+          
+          <li class="nav-item">
+            <a class="nav-link" href="https://viccjiang.com/about">關於我</a>
+          </li>
+          
+          
+          
+          <li class="nav-item">
+            <a class="nav-link" href="https://viccjiang.com/contact">聯絡我</a>
+          </li>
+          
+          
+        </ul>
+
+        
+        <!-- search -->
+        <div class="search ps-lg-4">
+          <button id="searchOpen" class="search-btn" type="button" aria-label="搜尋文章" aria-haspopup="dialog">
+            <i class="ti-search" aria-hidden="true"></i>
+          </button>
+        </div>
+        
+
+        <!-- theme toggle -->
+        <button id="themeToggle" class="theme-toggle" type="button" aria-label="切換深色模式" title="切換深色 / 淺色模式">
+          <!-- moon (light 模式時顯示) -->
+          <svg class="icon-moon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <!-- sun (dark 模式時顯示) -->
+          <svg class="icon-sun" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+          </svg>
+        </button>
+
+        
+      </div>
+    </nav>
+  </div>
+</header>
+<!-- /navigation -->
+<main id="main">
+
+<section class="section-sm">
+  <div class="container">
+    <div class="row">
+      <div class="col-lg-8 mx-auto">
+        
+        <a href="/categories/%e6%8a%80%e8%a1%93%e7%ad%86%e8%a8%98"
+          class="text-primary">技術筆記</a>
+        
+        <h1 class="h2 fw-bold">程式合併之後，CI/CD 到底做了哪些事？</h1>
+        <div class="mb-3 post-meta">
+          <span>Jiang</span>
+          
+          <span class="border-bottom border-primary px-2 mx-1"></span>
+          <time datetime="2026-12-25">2026 年 12 月 25 日</time>
+          
+          
+          <span class="border-bottom border-primary px-2 mx-1"></span>
+          <span>約 15 分鐘閱讀</span>
+          
+        </div>
+        
+        <img src="https://viccjiang.com/images/post/ci-cd-what-it-does.jpg" class="img-fluid w-100 mb-4" alt="程式合併之後，CI/CD 到底做了哪些事？" width="1200" height="628" fetchpriority="high">
+        
+        <details class="toc mb-4">
+    <summary>目錄<span class="toc__count">（20 個段落）</span></summary>
+    <nav aria-label="文章目錄">
+      <ul class="toc__list">
+        <li class="toc__item toc__item--0"><a href="#%e5%89%8d%e8%a8%80">前言</a></li>
+        <li class="toc__item toc__item--0"><a href="#%e5%85%88%e5%88%86%e6%b8%85%e6%a5%9a-ci-%e5%92%8c-cd">先分清楚 CI 和 CD</a></li>
+        <li class="toc__item toc__item--0"><a href="#%e9%83%a8%e8%90%bd%e6%a0%bc%e5%be%9e%e6%89%8b%e5%8b%95%e6%8e%a8%e9%80%81%e5%88%b0%e5%90%88%e4%bd%b5%e5%be%8c%e8%87%aa%e5%8b%95%e4%b8%8a%e7%b7%9a">部落格：從手動推送，到合併後自動上線</a></li>
+        <li class="toc__item toc__item--1"><a href="#%e4%bb%a5%e5%89%8d%e7%9a%84%e5%81%9a%e6%b3%95">以前的做法</a></li>
+        <li class="toc__item toc__item--1"><a href="#%e7%8f%be%e5%9c%a8%e7%9a%84%e5%81%9a%e6%b3%95">現在的做法</a></li>
+        <li class="toc__item toc__item--1"><a href="#%e6%aa%a2%e6%9f%a5%e7%9c%9f%e7%9a%84%e6%9c%83%e6%93%8b%e5%97%8e">檢查真的會擋嗎？</a></li>
+        <li class="toc__item toc__item--0"><a href="#%e5%89%8d%e7%ab%af%e5%b0%88%e6%a1%88%e5%af%a6%e4%bd%9c%e5%be%9e%e5%90%88%e4%bd%b5%e5%88%b0%e4%b8%8a%e7%b7%9a">前端專案實作：從合併到上線</a></li>
+        <li class="toc__item toc__item--0"><a href="#%e7%ac%ac%e4%b8%80%e5%80%8b%e8%aa%bf%e6%95%b4%e6%8a%8a-lint-%e5%92%8c-typecheck-%e6%94%be%e5%88%b0%e6%9c%80%e5%89%8d%e9%9d%a2">第一個調整：把 lint 和 typecheck 放到最前面</a></li>
+        <li class="toc__item toc__item--0"><a href="#%e7%ac%ac%e4%ba%8c%e5%80%8b%e8%aa%bf%e6%95%b4%e6%8a%8a-e2e-%e7%a7%bb%e5%88%b0%e9%83%a8%e7%bd%b2%e4%b9%8b%e5%be%8c">第二個調整：把 e2e 移到部署之後</a></li>
+        <li class="toc__item toc__item--0"><a href="#e2e-%e5%8f%af%e4%bb%a5%e6%80%8e%e9%ba%bc%e5%81%9a%e5%be%97%e6%9b%b4%e5%a5%bd">e2e 可以怎麼做得更好？</a></li>
+        <li class="toc__item toc__item--0"><a href="#%e8%aa%bf%e6%95%b4%e6%99%82%e8%a6%81%e6%b3%a8%e6%84%8f%e7%9a%84%e7%b4%b0%e7%af%80">調整時要注意的細節</a></li>
+        <li class="toc__item toc__item--1"><a href="#%e5%8f%aa%e6%94%b9%e6%96%87%e4%bb%b6%e4%b9%9f%e5%8f%af%e8%83%bd%e8%a7%b8%e7%99%bc-e2e">只改文件，也可能觸發 e2e</a></li>
+        <li class="toc__item toc__item--1"><a href="#%e6%89%8b%e5%8b%95%e5%9f%b7%e8%a1%8c%e7%9a%84-e2e%e4%b8%8d%e8%83%bd%e5%8f%aa%e6%94%be%e5%9c%a8-post">手動執行的 e2e，不能只放在 .post</a></li>
+        <li class="toc__item toc__item--1"><a href="#%e6%b8%ac%e8%a9%a6%e5%90%8c%e6%99%82%e8%b7%91%e5%8f%af%e8%83%bd%e6%9c%83%e4%ba%92%e7%9b%b8%e5%b9%b2%e6%93%be">測試同時跑，可能會互相干擾</a></li>
+        <li class="toc__item toc__item--1"><a href="#%e7%ad%89%e5%be%88%e4%b9%85%e4%b8%8d%e4%b8%80%e5%ae%9a%e6%98%af%e7%a8%8b%e5%bc%8f%e6%85%a2">等很久，不一定是程式慢</a></li>
+        <li class="toc__item toc__item--1"><a href="#%e9%83%a8%e7%bd%b2%e6%88%90%e5%8a%9f%e7%95%ab%e9%9d%a2%e5%8d%bb%e9%82%84%e6%98%af%e8%88%8a%e7%9a%84">部署成功，畫面卻還是舊的</a></li>
+        <li class="toc__item toc__item--0"><a href="#%e5%80%8b%e4%ba%ba%e5%b0%88%e6%a1%88%e5%92%8c%e5%9c%98%e9%9a%8a%e5%b0%88%e6%a1%88%e9%9c%80%e8%a6%81%e7%9a%84%e9%97%9c%e5%8d%a1%e4%b8%8d%e4%b8%80%e6%a8%a3">個人專案和團隊專案，需要的關卡不一樣</a></li>
+        <li class="toc__item toc__item--0"><a href="#%e6%83%b3%e5%be%9e%e9%9b%b6%e9%96%8b%e5%a7%8b%e5%8f%af%e4%bb%a5%e5%85%88%e6%94%be%e9%80%99%e4%ba%9b">想從零開始，可以先放這些</a></li>
+        <li class="toc__item toc__item--0"><a href="#%e7%b5%90%e8%ab%96">結論</a></li>
+        <li class="toc__item toc__item--0"><a href="#%e5%8f%83%e8%80%83%e8%b3%87%e6%96%99">參考資料</a></li>
+      </ul>
+    </nav>
+  </details>
+        <div class="content mb-5 content--post">
+          <h2 id="前言">前言</h2>
+<p>按下合併之後，過一會兒，新版本就出現在網站上。中間這段時間發生了什麼事？</p>
+<p>最近在實作上，調整了 CI/CD 的順序。e2e 測試越寫越多，改到相關功能時，合併後都要先等它跑完，才會開始建置。用 AI 輔助開發之後，合併的次數也變多，原本可以接受的等待時間，累積起來就很有感。除了調整順序，最近也加入了 lint 和 typecheck，讓小問題早一點被發現。</p>
+<p>趁著這次調整，我把自己部落格的流程也拿出來對照，整理每一關在做什麼、失敗時會擋住什麼。</p>
+<p>之前寫過<a href="/blog/git-cherry-pick-release-strategy/">準備好的功能怎麼先上線</a>，談程式怎麼一關一關往前走。這篇接著看，每一關自動做了哪些事。</p>
+<h2 id="先分清楚-ci-和-cd">先分清楚 CI 和 CD</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>在做什麼</th>
+<th>回答的問題</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CI（持續整合）</td>
+<td>每次改動都自動檢查、建置</td>
+<td>這次的改動有沒有弄壞東西？</td>
+</tr>
+<tr>
+<td>CD（持續交付／部署）</td>
+<td>把檢查過的版本送到環境上</td>
+<td>新版本怎麼穩定地送出去？</td>
+</tr>
+</tbody>
+</table>
+<p>這兩件事常常寫在同一份設定檔裡，看起來像同一條流程。分開來看，比較容易發現哪一關該擋、哪一關只是提醒。</p>
+<h2 id="部落格從手動推送到合併後自動上線">部落格：從手動推送，到合併後自動上線</h2>
+<h3 id="以前的做法">以前的做法</h3>
+<p>我的部落格用 Hugo 建置，以前都是手動上線：在自己的電腦上建置，再把產出的檔案推到放網站的地方。</p>
+<p>這樣做能用，但有幾個地方讓人不放心：</p>
+<ul>
+<li>網站是在我的電腦上建置的，換一台電腦，結果不一定一樣。</li>
+<li>推送之前沒有任何檢查，壞掉的頁面也可能直接上線。</li>
+<li>每個步驟都要自己做，漏了一步，上線的就可能是舊的內容。</li>
+</ul>
+<h3 id="現在的做法">現在的做法</h3>
+<p>現在改用 GitHub Actions，分成發 PR 和合併之後兩個時機。</p>
+<p><strong>發 PR 時</strong>，先建置一次，再確認重要的頁面都有產出。用簡化的範例來看，大概是這樣：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"><code class="language-yaml" data-lang="yaml"><span style="display:flex;"><span><span style="color:#f92672">name</span>: <span style="color:#ae81ff">檢查網站</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">on</span>: <span style="color:#ae81ff">pull_request</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">permissions</span>:
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">contents</span>: <span style="color:#ae81ff">read</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">jobs</span>:
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">site</span>:
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">runs-on</span>: <span style="color:#ae81ff">ubuntu-latest</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">steps</span>:
+</span></span><span style="display:flex;"><span>      <span style="color:#75715e"># 省略：取得程式碼、安裝 Hugo</span>
+</span></span><span style="display:flex;"><span>      - <span style="color:#f92672">name</span>: <span style="color:#ae81ff">建置網站</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#f92672">run</span>: <span style="color:#ae81ff">hugo --panicOnWarning  </span> <span style="color:#75715e"># 有警告就當成失敗</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>      - <span style="color:#f92672">name</span>: <span style="color:#ae81ff">確認重要頁面有產出</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#f92672">run</span>: |<span style="color:#e6db74">
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">          test -s public/index.html
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">          test -s public/404.html</span>          
+</span></span></code></pre></div><p><strong>合併到 <code>main</code> 之後</strong>，會重新建置一次，再自動發布到網站。</p>
+<p>調整之後，差別在這裡：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>以前</th>
+<th>現在</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>在哪裡建置</td>
+<td>我的電腦</td>
+<td>每次都是全新的環境，Hugo 版本固定</td>
+</tr>
+<tr>
+<td>上線前的檢查</td>
+<td>沒有</td>
+<td>有警告就失敗，並確認必要檔案</td>
+</tr>
+<tr>
+<td>誰觸發上線</td>
+<td>我自己手動推送</td>
+<td>合併到 <code>main</code> 就自動部署</td>
+</tr>
+<tr>
+<td>權限</td>
+<td>我自己的帳號</td>
+<td>依用途分開，只給需要的權限</td>
+</tr>
+</tbody>
+</table>
+<p>還有一件容易忽略的事：<strong>部署流程亮綠燈，不代表網站已經更新。</strong> GitHub Pages 收到檔案後還會再跑一次自己的部署，所以我會等它也完成，再打開正式網站確認。</p>
+<h3 id="檢查真的會擋嗎">檢查真的會擋嗎？</h3>
+<p>設定好之後，PR 檢查到目前為止都是綠燈。發 PR 之前，我會先在本機建置一次，有問題通常那時就修掉了。</p>
+<p>不過一直是綠燈，也會讓人懷疑它到底有沒有在檢查。想確認的話，可以在測試用的副本裡，故意放一個不存在的站內連結：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"><code class="language-markdown" data-lang="markdown"><span style="display:flex;"><span>[<span style="color:#f92672">壞掉的站內連結</span>](<span style="color:#a6e22e">{{&lt; relref &#34;not-exist.md&#34; &gt;}}</span>)
+</span></span></code></pre></div><p>再跑一次建置，會看到類似這樣的訊息：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>ERROR [en] REF_NOT_FOUND: Ref &#34;not-exist.md&#34;:
+</span></span><span style="display:flex;"><span>&#34;content/blog/my-post.md:8:25&#34;: page not found
+</span></span><span style="display:flex;"><span>Error: error building site: logged 1 error(s)
+</span></span></code></pre></div><p>建置會直接失敗，並指出是哪個檔案、第幾行。在 PR 就看到錯誤，不用等合併之後部署失敗，才回頭找原因。</p>
+<p>不過它也有抓不到的東西。<code>relref</code> 是 Hugo 的站內連結寫法，建置時會確認目標存在；如果直接寫 <code>[文字](/blog/not-exist/)</code>，同樣的檢查會通過，讀者點下去才會看到 404。<strong>綠燈只代表有檢查的項目沒問題</strong>，所以現在寫站內連結，我會用 <code>relref</code>。</p>
+<h2 id="前端專案實作從合併到上線">前端專案實作：從合併到上線</h2>
+<p>另一個前端專案用的是 GitLab CI，合併之後會依序做三件事：</p>
+<ol>
+<li><strong>build</strong>：在一個用完就丟的環境裡安裝套件、建置，產出靜態檔案。</li>
+<li><strong>package</strong>：把靜態檔案打包成映像檔，用 commit 編號當標籤，之後才查得到線上跑的是哪一版。</li>
+<li><strong>deploy</strong>：先啟動新版本，準備好之後，再關掉舊版本。</li>
+</ol>
+<p>不同的環境，自動的程度也不一樣：</p>
+<table>
+<thead>
+<tr>
+<th>時機</th>
+<th>自動做到哪裡</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>發 MR（GitLab 的 PR）</td>
+<td>lint、型別檢查、建置，改到相關功能時加跑 e2e，不部署</td>
+</tr>
+<tr>
+<td>合併到開發、驗收環境的分支</td>
+<td>建置、打包、部署都自動</td>
+</tr>
+<tr>
+<td>合併到 <code>main</code></td>
+<td>建置、打包自動，正式環境的部署要有人按</td>
+</tr>
+</tbody>
+</table>
+<p>正式環境保留手動，是把「程式準備好了」和「現在可以上線」分成兩個決定。</p>
+<h2 id="第一個調整把-lint-和-typecheck-放到最前面">第一個調整：把 lint 和 typecheck 放到最前面</h2>
+<p>在 build、package、deploy 這三步之前，多加了兩個檢查：</p>
+<ul>
+<li><strong>lint</strong>：檢查程式的寫法，例如沒用到的變數、容易出錯的語法。</li>
+<li><strong>typecheck</strong>：檢查型別，例如少傳一個必要的參數，或是把字串當成數字用。</li>
+</ul>
+<p>你可能會想，建置有過，型別應該就沒問題吧？不一定。以 Vite 來說，它在處理 TypeScript 時只負責轉換語法，不會檢查型別。也就是說，<strong>型別寫錯了，建置還是可能會成功</strong>，所以要另外跑一次。Vue 專案可以用 <code>vue-tsc --noEmit</code>，一般的 TypeScript 專案用 <code>tsc --noEmit</code>。</p>
+<p>設定上，在 <code>build</code> 前面多加一個階段，發 MR 時執行。下面只列出新增的部分，安裝套件的步驟也先省略：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"><code class="language-yaml" data-lang="yaml"><span style="display:flex;"><span><span style="color:#f92672">stages</span>:
+</span></span><span style="display:flex;"><span>  - <span style="color:#ae81ff">check                </span> <span style="color:#75715e"># 新增</span>
+</span></span><span style="display:flex;"><span>  - <span style="color:#ae81ff">build</span>
+</span></span><span style="display:flex;"><span>  - <span style="color:#ae81ff">package</span>
+</span></span><span style="display:flex;"><span>  - <span style="color:#ae81ff">deploy</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">lint</span>:
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">stage</span>: <span style="color:#ae81ff">check</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">script</span>:
+</span></span><span style="display:flex;"><span>    - <span style="color:#ae81ff">npm run lint</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">rules</span>:
+</span></span><span style="display:flex;"><span>    - <span style="color:#f92672">if</span>: <span style="color:#ae81ff">$CI_PIPELINE_SOURCE == &#34;merge_request_event&#34;</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">typecheck</span>:
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">stage</span>: <span style="color:#ae81ff">check</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">script</span>:
+</span></span><span style="display:flex;"><span>    - <span style="color:#ae81ff">npm run typecheck</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">rules</span>:
+</span></span><span style="display:flex;"><span>    - <span style="color:#f92672">if</span>: <span style="color:#ae81ff">$CI_PIPELINE_SOURCE == &#34;merge_request_event&#34;</span>
+</span></span></code></pre></div><p>兩個 job 放在同一個階段，會同時開始跑。其中一個沒過，後面的建置就不會開始。</p>
+<p>如果專案原本沒有這兩個檢查，第一次跑可能會冒出很多既有的錯誤。可以先在本機跑一次，看看數量，再決定要一次修完，還是先只擋新增的問題。</p>
+<h2 id="第二個調整把-e2e-移到部署之後">第二個調整：把 e2e 移到部署之後</h2>
+<p>e2e 測試會模擬使用者走完整個操作流程，改到相關功能時才會跑。</p>
+<p>原本它排在建置前面。先測試、再建置，看起來很合理，但它的定位是提醒：失敗了會通知，不會中斷後面的流程。這樣一來，排在前面就有點可惜：</p>
+<ul>
+<li>不管成功或失敗，後面的建置都要等它跑完。</li>
+<li>等到的結果，不會影響後面要不要繼續。</li>
+</ul>
+<p>也就是說，<strong>花了時間等，結果卻不會改變下一步</strong>。有時候只是改幾個字，也一樣要等。</p>
+<p>調整的方式是把它移到 GitLab 內建的 <code>.post</code>，也就是固定排在最後的階段。下面只留下和順序有關的設定，實際使用時，還要加上哪些分支、哪些情況才執行的條件：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"><code class="language-yaml" data-lang="yaml"><span style="display:flex;"><span><span style="color:#f92672">stages</span>:
+</span></span><span style="display:flex;"><span>  - <span style="color:#ae81ff">check</span>
+</span></span><span style="display:flex;"><span>  - <span style="color:#ae81ff">build</span>
+</span></span><span style="display:flex;"><span>  - <span style="color:#ae81ff">package</span>
+</span></span><span style="display:flex;"><span>  - <span style="color:#ae81ff">deploy</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">e2e</span>:
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">stage</span>: <span style="color:#ae81ff">.post           </span> <span style="color:#75715e"># 原本排在 build 前面</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">script</span>:
+</span></span><span style="display:flex;"><span>    - <span style="color:#ae81ff">npm run test:e2e</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">allow_failure</span>: <span style="color:#66d9ef">true</span>     <span style="color:#75715e"># 失敗會提醒，但不擋流程</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">resource_group</span>: <span style="color:#ae81ff">e2e    </span> <span style="color:#75715e"># 同一時間只跑一場</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">rules</span>:
+</span></span><span style="display:flex;"><span>    - <span style="color:#f92672">changes</span>:
+</span></span><span style="display:flex;"><span>        - <span style="color:#ae81ff">src/features/**/*</span>
+</span></span><span style="display:flex;"><span>        - <span style="color:#ae81ff">e2e/**/*</span>
+</span></span></code></pre></div><table>
+<thead>
+<tr>
+<th></th>
+<th>調整前</th>
+<th>調整後</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>合併後，建置什麼時候開始</td>
+<td>等 e2e 跑完</td>
+<td>不用等 e2e</td>
+</tr>
+<tr>
+<td>合併後，什麼時候知道 e2e 結果</td>
+<td>部署之前</td>
+<td>部署之後</td>
+</tr>
+<tr>
+<td>e2e 的定位</td>
+<td>提醒</td>
+<td>提醒，沒有改變</td>
+</tr>
+</tbody>
+</table>
+<p>調整之後，最明顯的差別是合併完可以更快到測試環境看結果，不用一直回頭看 pipeline 跑到哪裡。一天合併好幾次的時候，感受更明顯。</p>
+<p>這個做法也有代價：合併後，新版本會先出現在測試環境，之後才知道 e2e 有沒有過。正式環境的部署是手動的，所以按下去之前，要先看過測試環境的 e2e 結果。如果正式環境也是自動部署，我就不會這樣排，而是讓 e2e 擋在正式部署前面。</p>
+<p>把兩個調整放在一起看，lint、typecheck 和 e2e 剛好相反：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>lint、typecheck</th>
+<th>e2e</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>花的時間</td>
+<td>通常比較短</td>
+<td>比較長</td>
+</tr>
+<tr>
+<td>需要的環境</td>
+<td>有程式碼就能跑</td>
+<td>要有能操作的網站和測試資料</td>
+</tr>
+<tr>
+<td>沒過的時候</td>
+<td>不往下走</td>
+<td>提醒，不中斷</td>
+</tr>
+<tr>
+<td>放的位置</td>
+<td>最前面</td>
+<td>部署之後</td>
+</tr>
+</tbody>
+</table>
+<p>跑得快、又能擋住問題的，放在前面；跑得久、只是提醒的，放在後面。</p>
+<p>這樣的順序是業界常見的做法。GitLab 官方文件就建議，把能早點發現問題的工作排在前面，lint 也是其中一個例子。e2e 這類測試，也常在部署到測試環境之後，對著跑起來的網站執行。</p>
+<p>比較不一樣的是「e2e 只提醒」。更常見的做法，是測試通過才能往正式環境走。如果跟這裡一樣只當提醒，正式部署前就要有人先看過結果。</p>
+<h2 id="e2e-可以怎麼做得更好">e2e 可以怎麼做得更好？</h2>
+<p>前面的做法，e2e 的角色還是提醒。如果想讓它真的擋住問題，可以照這個順序調整：</p>
+<ol>
+<li><strong>先只留最重要的流程</strong>：e2e 跑得久，也比較容易受環境影響。可以只測「壞了就不能上線」的幾條操作，例如登入、送出資料，其他細節交給單元測試。</li>
+<li><strong>讓測試穩定下來</strong>：有時過、有時不過的測試，久了大家就不會認真看。每個測試最好自己準備資料，不依賴其他測試的結果。失敗時自動重跑可以先應急，但重跑才過的，還是要找出原因。</li>
+<li><strong>失敗時留下線索</strong>：只看到「失敗」，很難知道發生什麼事。可以保留當下的截圖和操作紀錄，並設定保留期限。截圖會拍到畫面上的內容，所以測試要用假資料。</li>
+<li><strong>穩定之後，再讓它擋在正式環境前面</strong>：測試還不穩定就拿來擋，大家只會想辦法繞過它。</li>
+</ol>
+<p>如果測試環境和正式環境在同一條 pipeline，第 3、4 點可以這樣設定：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"><code class="language-yaml" data-lang="yaml"><span style="display:flex;"><span><span style="color:#f92672">stages</span>:
+</span></span><span style="display:flex;"><span>  - <span style="color:#ae81ff">build</span>
+</span></span><span style="display:flex;"><span>  - <span style="color:#ae81ff">deploy-test</span>
+</span></span><span style="display:flex;"><span>  - <span style="color:#ae81ff">e2e</span>
+</span></span><span style="display:flex;"><span>  - <span style="color:#ae81ff">deploy-prod</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">e2e</span>:
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">stage</span>: <span style="color:#ae81ff">e2e             </span> <span style="color:#75715e"># 放在兩次部署中間</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">script</span>:
+</span></span><span style="display:flex;"><span>    - <span style="color:#ae81ff">npm run test:e2e</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">artifacts</span>:
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">when</span>: <span style="color:#ae81ff">on_failure     </span> <span style="color:#75715e"># 失敗時才保留檔案</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">expire_in</span>: <span style="color:#ae81ff">3</span> <span style="color:#ae81ff">days</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">paths</span>:
+</span></span><span style="display:flex;"><span>      - <span style="color:#ae81ff">test-results/    </span> <span style="color:#75715e"># Playwright 的預設位置，依工具調整</span>
+</span></span></code></pre></div><p>和前面的範例比，這裡拿掉了 <code>allow_failure</code>，所以 e2e 沒過，後面的正式部署就不會開始。位置也不能再用 <code>.post</code>，因為它固定在最後，擋不住前面的部署。</p>
+<p>如果兩個環境分在不同的 pipeline，這個設定就擋不到。合併到正式環境的分支之前，要先確認測試環境那次的 e2e 結果。</p>
+<h2 id="調整時要注意的細節">調整時要注意的細節</h2>
+<h3 id="只改文件也可能觸發-e2e">只改文件，也可能觸發 e2e</h3>
+<p><code>src/features/**/*</code> 會比對資料夾裡的所有檔案，連 <code>.md</code> 也算。只是改一份說明文件，也會跑完整的 e2e。可以改成只列程式檔：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"><code class="language-yaml" data-lang="yaml"><span style="display:flex;"><span><span style="color:#f92672">rules</span>:
+</span></span><span style="display:flex;"><span>  - <span style="color:#f92672">changes</span>:
+</span></span><span style="display:flex;"><span>      - <span style="color:#ae81ff">src/features/**/*.{ts,vue}</span>
+</span></span><span style="display:flex;"><span>      - <span style="color:#ae81ff">e2e/**/*.ts</span>
+</span></span></code></pre></div><p>樣式、設定檔這些也會影響結果的檔案，記得一起列進去，不然該跑的時候反而沒跑。</p>
+<p>另外，手動或排程觸發的 pipeline 沒有 push 可以比較，<code>rules:changes</code> 會一律成立，不要以為它會照改動的檔案判斷。</p>
+<h3 id="手動執行的-e2e不能只放在-post">手動執行的 e2e，不能只放在 .post</h3>
+<p>如果一條 pipeline 裡只有 <code>.pre</code> 或 <code>.post</code> 的 job，GitLab 不會執行這條 pipeline。想保留「只手動跑 e2e」的選項，就要把手動的那個 job 放在其他階段，例如 <code>build</code>。</p>
+<h3 id="測試同時跑可能會互相干擾">測試同時跑，可能會互相干擾</h3>
+<p>合併的次數一多，就可能有兩場 e2e 同時在跑。如果用的是同一個環境，結果可能互相影響，看起來像程式壞了，其實不是。<code>resource_group</code> 可以讓同一個專案裡的這類 job 排隊，一次只跑一場。</p>
+<p>不過它只能避免兩場 e2e 同時跑。測試跑到一半，下一次合併還是可能把新版本部署上去，這時的結果就不準。如果很在意這點，可以讓部署也加入同一個 <code>resource_group</code>，代價是下一次部署要等 e2e 跑完。</p>
+<h3 id="等很久不一定是程式慢">等很久，不一定是程式慢</h3>
+<p>看 pipeline 的時候，記得把「執行時間」和「排隊等 runner（執行 job 的機器）的時間」分開。如果時間都花在排隊，再怎麼優化建置，也省不了多少。</p>
+<h3 id="部署成功畫面卻還是舊的">部署成功，畫面卻還是舊的</h3>
+<p>檔名沒變的話，瀏覽器可能繼續用之前存下來的檔案。可以讓檔名帶內容雜湊，或是在更新時升版號。確認新版本時，也先排除快取的影響。</p>
+<h2 id="個人專案和團隊專案需要的關卡不一樣">個人專案和團隊專案，需要的關卡不一樣</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>部落格</th>
+<th>團隊專案</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>誰會受影響</td>
+<td>我和讀者</td>
+<td>其他開發者、測試人員、使用者</td>
+</tr>
+<tr>
+<td>環境</td>
+<td>只有正式環境</td>
+<td>開發、驗收、正式</td>
+</tr>
+<tr>
+<td>主要的檢查</td>
+<td>建置、必要檔案</td>
+<td>lint、型別檢查、建置、測試</td>
+</tr>
+<tr>
+<td>正式上線</td>
+<td>合併就自動部署</td>
+<td>有人確認後手動部署</td>
+</tr>
+<tr>
+<td>出問題時</td>
+<td>還原 PR，重新部署</td>
+<td>先恢復服務，再找原因</td>
+</tr>
+</tbody>
+</table>
+<p>部落格如果也放三個環境和手動部署，只會讓寫文章變麻煩。團隊專案如果合併就直接上正式環境，又少了一次確認的機會。關卡要放幾道，看的是出錯時會影響誰。</p>
+<h2 id="想從零開始可以先放這些">想從零開始，可以先放這些</h2>
+<p>如果專案還沒有 CI，可以從最基本的幾個步驟開始。下面以使用 npm 的前端專案為例，不需要任何密碼：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"><code class="language-yaml" data-lang="yaml"><span style="display:flex;"><span><span style="color:#f92672">name</span>: <span style="color:#ae81ff">基本檢查</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">on</span>: <span style="color:#ae81ff">pull_request</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">permissions</span>:
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">contents</span>: <span style="color:#ae81ff">read</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">jobs</span>:
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">basic</span>:
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">runs-on</span>: <span style="color:#ae81ff">ubuntu-latest</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">steps</span>:
+</span></span><span style="display:flex;"><span>      - <span style="color:#f92672">uses</span>: <span style="color:#ae81ff">actions/checkout@v7</span>
+</span></span><span style="display:flex;"><span>      - <span style="color:#f92672">uses</span>: <span style="color:#ae81ff">actions/setup-node@v7</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#f92672">with</span>:
+</span></span><span style="display:flex;"><span>          <span style="color:#f92672">node-version</span>: <span style="color:#ae81ff">24</span>    <span style="color:#75715e"># 換成專案使用的版本</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>      - <span style="color:#f92672">name</span>: <span style="color:#ae81ff">安裝套件</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#f92672">run</span>: <span style="color:#ae81ff">npm ci</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>      - <span style="color:#f92672">name</span>: <span style="color:#ae81ff">檢查寫法和型別</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#f92672">run</span>: |<span style="color:#e6db74">
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">          npm run lint
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">          npm run typecheck</span>          
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>      - <span style="color:#f92672">name</span>: <span style="color:#ae81ff">測試和建置</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#f92672">run</span>: |<span style="color:#e6db74">
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">          npm test
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">          npm run build</span>          
+</span></span></code></pre></div><p>放進去之前，可以先確認這幾件事：</p>
+<ul>
+<li>每個指令都先在自己的電腦上跑過，確定會過。</li>
+<li>專案沒有的指令就刪掉那一行，不要讓它默默跳過，看起來卻像有檢查。</li>
+<li>權限只給讀取，有需要再加。會用到金鑰的流程，第三方 Action 最好固定到完整的 commit SHA。範例用的是 GitHub 官方的 Action，也沒有金鑰，所以先用版本標籤，比較好讀。</li>
+<li>確認紅燈會不會擋住合併，不要假設平台會幫你擋。</li>
+<li>部署之後，自己打開網站確認一次是不是新版本。</li>
+</ul>
+<h2 id="結論">結論</h2>
+<p>整理完這兩套流程，我現在看每一關，會先問兩個問題：</p>
+<ol>
+<li><strong>它失敗的時候，會擋住什麼？</strong></li>
+<li><strong>為了等它，大家要花多少時間？</strong></li>
+</ol>
+<p>如果一關只是提醒，卻讓所有人等，就可以想想要不要換個位置。CI/CD 做了很多事，但哪些該自動、哪些要停下來讓人看一眼，還是要自己決定。</p>
+<h2 id="參考資料">參考資料</h2>
+<ul>
+<li><a href="https://docs.gitlab.com/ci/yaml/">GitLab：CI/CD YAML 語法</a></li>
+<li><a href="https://docs.gitlab.com/ci/resource_groups/">GitLab：Resource group</a></li>
+<li><a href="https://docs.gitlab.com/ci/pipelines/pipeline_efficiency/">GitLab：Pipeline efficiency</a></li>
+<li><a href="https://dora.dev/capabilities/test-automation/">DORA：Test automation</a></li>
+<li><a href="https://playwright.dev/docs/best-practices">Playwright：Best Practices</a></li>
+<li><a href="https://martinfowler.com/articles/practical-test-pyramid.html">Ham Vocke：The Practical Test Pyramid</a></li>
+<li><a href="https://vite.dev/guide/features#typescript">Vite：TypeScript</a></li>
+</ul>
+
+        </div>
+        
+          <aside class="writing-footprint mb-5" aria-label="文章發布紀錄" data-writing-footprint>
+  <div class="writing-footprint__calendar"><div class="writing-footprint__week writing-footprint__week--wide"><span class="writing-footprint__cell" aria-hidden="true"></span><span class="writing-footprint__cell" aria-hidden="true"></span><span class="writing-footprint__cell" aria-hidden="true"></span><span class="writing-footprint__cell" aria-hidden="true"></span><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2025-12-26" data-count="0" data-level="0"
+                aria-label="2025 年 12 月 26 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2025-12-27" data-count="0" data-level="0"
+                aria-label="2025 年 12 月 27 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2025-12-28" data-count="0" data-level="0"
+                aria-label="2025 年 12 月 28 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week writing-footprint__week--wide"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2025-12-29" data-count="0" data-level="0"
+                aria-label="2025 年 12 月 29 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2025-12-30" data-count="0" data-level="0"
+                aria-label="2025 年 12 月 30 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2025-12-31" data-count="0" data-level="0"
+                aria-label="2025 年 12 月 31 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><span class="writing-footprint__month" aria-hidden="true">1月</span><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-01-01" data-count="0" data-level="0"
+                aria-label="2026 年 1 月 1 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-01-02" data-count="0" data-level="0"
+                aria-label="2026 年 1 月 2 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-01-03" data-count="0" data-level="0"
+                aria-label="2026 年 1 月 3 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-01-04" data-count="0" data-level="0"
+                aria-label="2026 年 1 月 4 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week writing-footprint__week--wide"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-01-05" data-count="0" data-level="0"
+                aria-label="2026 年 1 月 5 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-01-06" data-count="0" data-level="0"
+                aria-label="2026 年 1 月 6 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-01-07" data-count="0" data-level="0"
+                aria-label="2026 年 1 月 7 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-01-08" data-count="0" data-level="0"
+                aria-label="2026 年 1 月 8 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-01-09" data-count="0" data-level="0"
+                aria-label="2026 年 1 月 9 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-01-10" data-count="0" data-level="0"
+                aria-label="2026 年 1 月 10 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-01-11" data-count="0" data-level="0"
+                aria-label="2026 年 1 月 11 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week writing-footprint__week--wide"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-01-12" data-count="0" data-level="0"
+                aria-label="2026 年 1 月 12 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-01-13" data-count="0" data-level="0"
+                aria-label="2026 年 1 月 13 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-01-14" data-count="0" data-level="0"
+                aria-label="2026 年 1 月 14 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-01-15" data-count="0" data-level="0"
+                aria-label="2026 年 1 月 15 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-01-16" data-count="0" data-level="0"
+                aria-label="2026 年 1 月 16 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-01-17" data-count="0" data-level="0"
+                aria-label="2026 年 1 月 17 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-01-18" data-count="0" data-level="0"
+                aria-label="2026 年 1 月 18 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week writing-footprint__week--wide"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-01-19" data-count="0" data-level="0"
+                aria-label="2026 年 1 月 19 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-01-20" data-count="0" data-level="0"
+                aria-label="2026 年 1 月 20 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-01-21" data-count="0" data-level="0"
+                aria-label="2026 年 1 月 21 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-01-22" data-count="0" data-level="0"
+                aria-label="2026 年 1 月 22 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-01-23" data-count="0" data-level="0"
+                aria-label="2026 年 1 月 23 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-01-24" data-count="0" data-level="0"
+                aria-label="2026 年 1 月 24 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-01-25" data-count="0" data-level="0"
+                aria-label="2026 年 1 月 25 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week writing-footprint__week--wide"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-01-26" data-count="0" data-level="0"
+                aria-label="2026 年 1 月 26 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-01-27" data-count="0" data-level="0"
+                aria-label="2026 年 1 月 27 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-01-28" data-count="0" data-level="0"
+                aria-label="2026 年 1 月 28 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-01-29" data-count="0" data-level="0"
+                aria-label="2026 年 1 月 29 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-01-30" data-count="0" data-level="0"
+                aria-label="2026 年 1 月 30 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-01-31" data-count="0" data-level="0"
+                aria-label="2026 年 1 月 31 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><span class="writing-footprint__month" aria-hidden="true">2月</span><a class="writing-footprint__cell" data-day="2026-02-01" data-count="1" data-level="1" href="/blog/20260201_backend_camp/"
+                aria-label="2026 年 2 月 1 日，1 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></a>
+              <template><ul><li><a href="/blog/20260201_backend_camp/">2026 後端工程師體驗營</a></li></ul></template></div><div class="writing-footprint__week writing-footprint__week--wide"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-02-02" data-count="0" data-level="0"
+                aria-label="2026 年 2 月 2 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-02-03" data-count="0" data-level="0"
+                aria-label="2026 年 2 月 3 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-02-04" data-count="0" data-level="0"
+                aria-label="2026 年 2 月 4 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-02-05" data-count="0" data-level="0"
+                aria-label="2026 年 2 月 5 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-02-06" data-count="0" data-level="0"
+                aria-label="2026 年 2 月 6 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-02-07" data-count="0" data-level="0"
+                aria-label="2026 年 2 月 7 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-02-08" data-count="0" data-level="0"
+                aria-label="2026 年 2 月 8 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week writing-footprint__week--wide"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-02-09" data-count="0" data-level="0"
+                aria-label="2026 年 2 月 9 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-02-10" data-count="0" data-level="0"
+                aria-label="2026 年 2 月 10 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-02-11" data-count="0" data-level="0"
+                aria-label="2026 年 2 月 11 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-02-12" data-count="0" data-level="0"
+                aria-label="2026 年 2 月 12 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-02-13" data-count="0" data-level="0"
+                aria-label="2026 年 2 月 13 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-02-14" data-count="0" data-level="0"
+                aria-label="2026 年 2 月 14 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-02-15" data-count="0" data-level="0"
+                aria-label="2026 年 2 月 15 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week writing-footprint__week--wide"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-02-16" data-count="0" data-level="0"
+                aria-label="2026 年 2 月 16 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-02-17" data-count="0" data-level="0"
+                aria-label="2026 年 2 月 17 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-02-18" data-count="0" data-level="0"
+                aria-label="2026 年 2 月 18 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-02-19" data-count="0" data-level="0"
+                aria-label="2026 年 2 月 19 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-02-20" data-count="0" data-level="0"
+                aria-label="2026 年 2 月 20 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-02-21" data-count="0" data-level="0"
+                aria-label="2026 年 2 月 21 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-02-22" data-count="0" data-level="0"
+                aria-label="2026 年 2 月 22 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week writing-footprint__week--wide"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-02-23" data-count="0" data-level="0"
+                aria-label="2026 年 2 月 23 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-02-24" data-count="0" data-level="0"
+                aria-label="2026 年 2 月 24 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-02-25" data-count="0" data-level="0"
+                aria-label="2026 年 2 月 25 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-02-26" data-count="0" data-level="0"
+                aria-label="2026 年 2 月 26 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-02-27" data-count="0" data-level="0"
+                aria-label="2026 年 2 月 27 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-02-28" data-count="0" data-level="0"
+                aria-label="2026 年 2 月 28 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><span class="writing-footprint__month" aria-hidden="true">3月</span><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-03-01" data-count="0" data-level="0"
+                aria-label="2026 年 3 月 1 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week writing-footprint__week--wide"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-03-02" data-count="0" data-level="0"
+                aria-label="2026 年 3 月 2 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-03-03" data-count="0" data-level="0"
+                aria-label="2026 年 3 月 3 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-03-04" data-count="0" data-level="0"
+                aria-label="2026 年 3 月 4 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-03-05" data-count="0" data-level="0"
+                aria-label="2026 年 3 月 5 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-03-06" data-count="0" data-level="0"
+                aria-label="2026 年 3 月 6 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-03-07" data-count="0" data-level="0"
+                aria-label="2026 年 3 月 7 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-03-08" data-count="0" data-level="0"
+                aria-label="2026 年 3 月 8 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week writing-footprint__week--wide"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-03-09" data-count="0" data-level="0"
+                aria-label="2026 年 3 月 9 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-03-10" data-count="0" data-level="0"
+                aria-label="2026 年 3 月 10 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-03-11" data-count="0" data-level="0"
+                aria-label="2026 年 3 月 11 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-03-12" data-count="0" data-level="0"
+                aria-label="2026 年 3 月 12 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-03-13" data-count="0" data-level="0"
+                aria-label="2026 年 3 月 13 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-03-14" data-count="0" data-level="0"
+                aria-label="2026 年 3 月 14 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-03-15" data-count="0" data-level="0"
+                aria-label="2026 年 3 月 15 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week writing-footprint__week--wide"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-03-16" data-count="0" data-level="0"
+                aria-label="2026 年 3 月 16 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-03-17" data-count="0" data-level="0"
+                aria-label="2026 年 3 月 17 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-03-18" data-count="0" data-level="0"
+                aria-label="2026 年 3 月 18 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-03-19" data-count="0" data-level="0"
+                aria-label="2026 年 3 月 19 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-03-20" data-count="0" data-level="0"
+                aria-label="2026 年 3 月 20 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-03-21" data-count="0" data-level="0"
+                aria-label="2026 年 3 月 21 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-03-22" data-count="0" data-level="0"
+                aria-label="2026 年 3 月 22 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week writing-footprint__week--wide"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-03-23" data-count="0" data-level="0"
+                aria-label="2026 年 3 月 23 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-03-24" data-count="0" data-level="0"
+                aria-label="2026 年 3 月 24 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-03-25" data-count="0" data-level="0"
+                aria-label="2026 年 3 月 25 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-03-26" data-count="0" data-level="0"
+                aria-label="2026 年 3 月 26 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-03-27" data-count="0" data-level="0"
+                aria-label="2026 年 3 月 27 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-03-28" data-count="0" data-level="0"
+                aria-label="2026 年 3 月 28 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-03-29" data-count="0" data-level="0"
+                aria-label="2026 年 3 月 29 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week writing-footprint__week--wide"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-03-30" data-count="0" data-level="0"
+                aria-label="2026 年 3 月 30 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-03-31" data-count="0" data-level="0"
+                aria-label="2026 年 3 月 31 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><span class="writing-footprint__month" aria-hidden="true">4月</span><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-01" data-count="0" data-level="0"
+                aria-label="2026 年 4 月 1 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-02" data-count="0" data-level="0"
+                aria-label="2026 年 4 月 2 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-03" data-count="0" data-level="0"
+                aria-label="2026 年 4 月 3 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-04" data-count="0" data-level="0"
+                aria-label="2026 年 4 月 4 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><a class="writing-footprint__cell" data-day="2026-04-05" data-count="1" data-level="1" href="/blog/20260405_claude_code_statusline/"
+                aria-label="2026 年 4 月 5 日，1 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></a>
+              <template><ul><li><a href="/blog/20260405_claude_code_statusline/">Claude Code Statusline 實作筆記：把用量和 Git 分支放進狀態列</a></li></ul></template></div><div class="writing-footprint__week writing-footprint__week--wide"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-06" data-count="0" data-level="0"
+                aria-label="2026 年 4 月 6 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-07" data-count="0" data-level="0"
+                aria-label="2026 年 4 月 7 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-08" data-count="0" data-level="0"
+                aria-label="2026 年 4 月 8 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><a class="writing-footprint__cell" data-day="2026-04-09" data-count="1" data-level="1" href="/blog/20260409_gtm_ga_setup/"
+                aria-label="2026 年 4 月 9 日，1 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></a>
+              <template><ul><li><a href="/blog/20260409_gtm_ga_setup/">GTM &#43; GA4 事件追蹤設定</a></li></ul></template><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-10" data-count="0" data-level="0"
+                aria-label="2026 年 4 月 10 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-11" data-count="0" data-level="0"
+                aria-label="2026 年 4 月 11 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-12" data-count="0" data-level="0"
+                aria-label="2026 年 4 月 12 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week writing-footprint__week--wide"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-13" data-count="0" data-level="0"
+                aria-label="2026 年 4 月 13 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-14" data-count="0" data-level="0"
+                aria-label="2026 年 4 月 14 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-15" data-count="0" data-level="0"
+                aria-label="2026 年 4 月 15 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-16" data-count="0" data-level="0"
+                aria-label="2026 年 4 月 16 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-17" data-count="0" data-level="0"
+                aria-label="2026 年 4 月 17 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-18" data-count="0" data-level="0"
+                aria-label="2026 年 4 月 18 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-19" data-count="0" data-level="0"
+                aria-label="2026 年 4 月 19 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week writing-footprint__week--wide"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-20" data-count="0" data-level="0"
+                aria-label="2026 年 4 月 20 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-21" data-count="0" data-level="0"
+                aria-label="2026 年 4 月 21 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-22" data-count="0" data-level="0"
+                aria-label="2026 年 4 月 22 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-23" data-count="0" data-level="0"
+                aria-label="2026 年 4 月 23 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-24" data-count="0" data-level="0"
+                aria-label="2026 年 4 月 24 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-25" data-count="0" data-level="0"
+                aria-label="2026 年 4 月 25 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-26" data-count="0" data-level="0"
+                aria-label="2026 年 4 月 26 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week writing-footprint__week--wide"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-27" data-count="0" data-level="0"
+                aria-label="2026 年 4 月 27 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-28" data-count="0" data-level="0"
+                aria-label="2026 年 4 月 28 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-29" data-count="0" data-level="0"
+                aria-label="2026 年 4 月 29 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-04-30" data-count="0" data-level="0"
+                aria-label="2026 年 4 月 30 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><span class="writing-footprint__month" aria-hidden="true">5月</span><a class="writing-footprint__cell" data-day="2026-05-01" data-count="1" data-level="1" href="/blog/20260501_css_is_selector/"
+                aria-label="2026 年 5 月 1 日，1 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></a>
+              <template><ul><li><a href="/blog/20260501_css_is_selector/">CSS :is() 是什麼？讓選擇器更簡潔的實用語法</a></li></ul></template><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-05-02" data-count="0" data-level="0"
+                aria-label="2026 年 5 月 2 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-05-03" data-count="0" data-level="0"
+                aria-label="2026 年 5 月 3 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week writing-footprint__week--wide"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-05-04" data-count="0" data-level="0"
+                aria-label="2026 年 5 月 4 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-05-05" data-count="0" data-level="0"
+                aria-label="2026 年 5 月 5 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-05-06" data-count="0" data-level="0"
+                aria-label="2026 年 5 月 6 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-05-07" data-count="0" data-level="0"
+                aria-label="2026 年 5 月 7 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-05-08" data-count="0" data-level="0"
+                aria-label="2026 年 5 月 8 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-05-09" data-count="0" data-level="0"
+                aria-label="2026 年 5 月 9 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-05-10" data-count="0" data-level="0"
+                aria-label="2026 年 5 月 10 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week writing-footprint__week--wide"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-05-11" data-count="0" data-level="0"
+                aria-label="2026 年 5 月 11 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-05-12" data-count="0" data-level="0"
+                aria-label="2026 年 5 月 12 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-05-13" data-count="0" data-level="0"
+                aria-label="2026 年 5 月 13 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-05-14" data-count="0" data-level="0"
+                aria-label="2026 年 5 月 14 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-05-15" data-count="0" data-level="0"
+                aria-label="2026 年 5 月 15 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-05-16" data-count="0" data-level="0"
+                aria-label="2026 年 5 月 16 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-05-17" data-count="0" data-level="0"
+                aria-label="2026 年 5 月 17 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week writing-footprint__week--wide"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-05-18" data-count="0" data-level="0"
+                aria-label="2026 年 5 月 18 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-05-19" data-count="0" data-level="0"
+                aria-label="2026 年 5 月 19 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-05-20" data-count="0" data-level="0"
+                aria-label="2026 年 5 月 20 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-05-21" data-count="0" data-level="0"
+                aria-label="2026 年 5 月 21 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-05-22" data-count="0" data-level="0"
+                aria-label="2026 年 5 月 22 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-05-23" data-count="0" data-level="0"
+                aria-label="2026 年 5 月 23 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-05-24" data-count="0" data-level="0"
+                aria-label="2026 年 5 月 24 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week writing-footprint__week--wide"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-05-25" data-count="0" data-level="0"
+                aria-label="2026 年 5 月 25 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-05-26" data-count="0" data-level="0"
+                aria-label="2026 年 5 月 26 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-05-27" data-count="0" data-level="0"
+                aria-label="2026 年 5 月 27 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-05-28" data-count="0" data-level="0"
+                aria-label="2026 年 5 月 28 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-05-29" data-count="0" data-level="0"
+                aria-label="2026 年 5 月 29 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-05-30" data-count="0" data-level="0"
+                aria-label="2026 年 5 月 30 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-05-31" data-count="0" data-level="0"
+                aria-label="2026 年 5 月 31 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week writing-footprint__week--wide"><span class="writing-footprint__month" aria-hidden="true">6月</span><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-06-01" data-count="0" data-level="0"
+                aria-label="2026 年 6 月 1 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-06-02" data-count="0" data-level="0"
+                aria-label="2026 年 6 月 2 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-06-03" data-count="0" data-level="0"
+                aria-label="2026 年 6 月 3 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-06-04" data-count="0" data-level="0"
+                aria-label="2026 年 6 月 4 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-06-05" data-count="0" data-level="0"
+                aria-label="2026 年 6 月 5 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-06-06" data-count="0" data-level="0"
+                aria-label="2026 年 6 月 6 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-06-07" data-count="0" data-level="0"
+                aria-label="2026 年 6 月 7 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week writing-footprint__week--wide"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-06-08" data-count="0" data-level="0"
+                aria-label="2026 年 6 月 8 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-06-09" data-count="0" data-level="0"
+                aria-label="2026 年 6 月 9 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-06-10" data-count="0" data-level="0"
+                aria-label="2026 年 6 月 10 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-06-11" data-count="0" data-level="0"
+                aria-label="2026 年 6 月 11 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-06-12" data-count="0" data-level="0"
+                aria-label="2026 年 6 月 12 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-06-13" data-count="0" data-level="0"
+                aria-label="2026 年 6 月 13 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-06-14" data-count="0" data-level="0"
+                aria-label="2026 年 6 月 14 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week writing-footprint__week--wide"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-06-15" data-count="0" data-level="0"
+                aria-label="2026 年 6 月 15 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-06-16" data-count="0" data-level="0"
+                aria-label="2026 年 6 月 16 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-06-17" data-count="0" data-level="0"
+                aria-label="2026 年 6 月 17 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-06-18" data-count="0" data-level="0"
+                aria-label="2026 年 6 月 18 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-06-19" data-count="0" data-level="0"
+                aria-label="2026 年 6 月 19 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-06-20" data-count="0" data-level="0"
+                aria-label="2026 年 6 月 20 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-06-21" data-count="0" data-level="0"
+                aria-label="2026 年 6 月 21 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week"><button type="button" tabindex="-1" class="writing-footprint__cell writing-footprint__cell--wide" data-day="2026-06-22" data-count="0" data-level="0"
+                aria-label="2026 年 6 月 22 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell writing-footprint__cell--wide" data-day="2026-06-23" data-count="0" data-level="0"
+                aria-label="2026 年 6 月 23 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell writing-footprint__cell--wide" data-day="2026-06-24" data-count="0" data-level="0"
+                aria-label="2026 年 6 月 24 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell writing-footprint__cell--wide" data-day="2026-06-25" data-count="0" data-level="0"
+                aria-label="2026 年 6 月 25 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-06-26" data-count="0" data-level="0"
+                aria-label="2026 年 6 月 26 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-06-27" data-count="0" data-level="0"
+                aria-label="2026 年 6 月 27 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-06-28" data-count="0" data-level="0"
+                aria-label="2026 年 6 月 28 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-06-29" data-count="0" data-level="0"
+                aria-label="2026 年 6 月 29 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-06-30" data-count="0" data-level="0"
+                aria-label="2026 年 6 月 30 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><span class="writing-footprint__month" aria-hidden="true">7月</span><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-07-01" data-count="0" data-level="0"
+                aria-label="2026 年 7 月 1 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-07-02" data-count="0" data-level="0"
+                aria-label="2026 年 7 月 2 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-07-03" data-count="0" data-level="0"
+                aria-label="2026 年 7 月 3 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-07-04" data-count="0" data-level="0"
+                aria-label="2026 年 7 月 4 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-07-05" data-count="0" data-level="0"
+                aria-label="2026 年 7 月 5 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-07-06" data-count="0" data-level="0"
+                aria-label="2026 年 7 月 6 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-07-07" data-count="0" data-level="0"
+                aria-label="2026 年 7 月 7 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-07-08" data-count="0" data-level="0"
+                aria-label="2026 年 7 月 8 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-07-09" data-count="0" data-level="0"
+                aria-label="2026 年 7 月 9 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-07-10" data-count="0" data-level="0"
+                aria-label="2026 年 7 月 10 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-07-11" data-count="0" data-level="0"
+                aria-label="2026 年 7 月 11 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-07-12" data-count="0" data-level="0"
+                aria-label="2026 年 7 月 12 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-07-13" data-count="0" data-level="0"
+                aria-label="2026 年 7 月 13 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-07-14" data-count="0" data-level="0"
+                aria-label="2026 年 7 月 14 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-07-15" data-count="0" data-level="0"
+                aria-label="2026 年 7 月 15 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-07-16" data-count="0" data-level="0"
+                aria-label="2026 年 7 月 16 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-07-17" data-count="0" data-level="0"
+                aria-label="2026 年 7 月 17 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-07-18" data-count="0" data-level="0"
+                aria-label="2026 年 7 月 18 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-07-19" data-count="0" data-level="0"
+                aria-label="2026 年 7 月 19 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-07-20" data-count="0" data-level="0"
+                aria-label="2026 年 7 月 20 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-07-21" data-count="0" data-level="0"
+                aria-label="2026 年 7 月 21 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-07-22" data-count="0" data-level="0"
+                aria-label="2026 年 7 月 22 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-07-23" data-count="0" data-level="0"
+                aria-label="2026 年 7 月 23 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-07-24" data-count="0" data-level="0"
+                aria-label="2026 年 7 月 24 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-07-25" data-count="0" data-level="0"
+                aria-label="2026 年 7 月 25 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-07-26" data-count="0" data-level="0"
+                aria-label="2026 年 7 月 26 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-07-27" data-count="0" data-level="0"
+                aria-label="2026 年 7 月 27 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-07-28" data-count="0" data-level="0"
+                aria-label="2026 年 7 月 28 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-07-29" data-count="0" data-level="0"
+                aria-label="2026 年 7 月 29 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-07-30" data-count="0" data-level="0"
+                aria-label="2026 年 7 月 30 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-07-31" data-count="0" data-level="0"
+                aria-label="2026 年 7 月 31 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><span class="writing-footprint__month" aria-hidden="true">8月</span><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-08-01" data-count="0" data-level="0"
+                aria-label="2026 年 8 月 1 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-08-02" data-count="0" data-level="0"
+                aria-label="2026 年 8 月 2 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-08-03" data-count="0" data-level="0"
+                aria-label="2026 年 8 月 3 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-08-04" data-count="0" data-level="0"
+                aria-label="2026 年 8 月 4 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-08-05" data-count="0" data-level="0"
+                aria-label="2026 年 8 月 5 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-08-06" data-count="0" data-level="0"
+                aria-label="2026 年 8 月 6 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-08-07" data-count="0" data-level="0"
+                aria-label="2026 年 8 月 7 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-08-08" data-count="0" data-level="0"
+                aria-label="2026 年 8 月 8 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-08-09" data-count="0" data-level="0"
+                aria-label="2026 年 8 月 9 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-08-10" data-count="0" data-level="0"
+                aria-label="2026 年 8 月 10 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-08-11" data-count="0" data-level="0"
+                aria-label="2026 年 8 月 11 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-08-12" data-count="0" data-level="0"
+                aria-label="2026 年 8 月 12 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-08-13" data-count="0" data-level="0"
+                aria-label="2026 年 8 月 13 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-08-14" data-count="0" data-level="0"
+                aria-label="2026 年 8 月 14 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-08-15" data-count="0" data-level="0"
+                aria-label="2026 年 8 月 15 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-08-16" data-count="0" data-level="0"
+                aria-label="2026 年 8 月 16 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-08-17" data-count="0" data-level="0"
+                aria-label="2026 年 8 月 17 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-08-18" data-count="0" data-level="0"
+                aria-label="2026 年 8 月 18 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-08-19" data-count="0" data-level="0"
+                aria-label="2026 年 8 月 19 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-08-20" data-count="0" data-level="0"
+                aria-label="2026 年 8 月 20 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-08-21" data-count="0" data-level="0"
+                aria-label="2026 年 8 月 21 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-08-22" data-count="0" data-level="0"
+                aria-label="2026 年 8 月 22 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-08-23" data-count="0" data-level="0"
+                aria-label="2026 年 8 月 23 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-08-24" data-count="0" data-level="0"
+                aria-label="2026 年 8 月 24 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-08-25" data-count="0" data-level="0"
+                aria-label="2026 年 8 月 25 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-08-26" data-count="0" data-level="0"
+                aria-label="2026 年 8 月 26 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-08-27" data-count="0" data-level="0"
+                aria-label="2026 年 8 月 27 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-08-28" data-count="0" data-level="0"
+                aria-label="2026 年 8 月 28 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-08-29" data-count="0" data-level="0"
+                aria-label="2026 年 8 月 29 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-08-30" data-count="0" data-level="0"
+                aria-label="2026 年 8 月 30 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-08-31" data-count="0" data-level="0"
+                aria-label="2026 年 8 月 31 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><span class="writing-footprint__month" aria-hidden="true">9月</span><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-09-01" data-count="0" data-level="0"
+                aria-label="2026 年 9 月 1 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-09-02" data-count="0" data-level="0"
+                aria-label="2026 年 9 月 2 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-09-03" data-count="0" data-level="0"
+                aria-label="2026 年 9 月 3 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-09-04" data-count="0" data-level="0"
+                aria-label="2026 年 9 月 4 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-09-05" data-count="0" data-level="0"
+                aria-label="2026 年 9 月 5 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-09-06" data-count="0" data-level="0"
+                aria-label="2026 年 9 月 6 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-09-07" data-count="0" data-level="0"
+                aria-label="2026 年 9 月 7 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-09-08" data-count="0" data-level="0"
+                aria-label="2026 年 9 月 8 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-09-09" data-count="0" data-level="0"
+                aria-label="2026 年 9 月 9 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-09-10" data-count="0" data-level="0"
+                aria-label="2026 年 9 月 10 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-09-11" data-count="0" data-level="0"
+                aria-label="2026 年 9 月 11 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-09-12" data-count="0" data-level="0"
+                aria-label="2026 年 9 月 12 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-09-13" data-count="0" data-level="0"
+                aria-label="2026 年 9 月 13 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-09-14" data-count="0" data-level="0"
+                aria-label="2026 年 9 月 14 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-09-15" data-count="0" data-level="0"
+                aria-label="2026 年 9 月 15 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-09-16" data-count="0" data-level="0"
+                aria-label="2026 年 9 月 16 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-09-17" data-count="0" data-level="0"
+                aria-label="2026 年 9 月 17 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-09-18" data-count="0" data-level="0"
+                aria-label="2026 年 9 月 18 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-09-19" data-count="0" data-level="0"
+                aria-label="2026 年 9 月 19 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-09-20" data-count="0" data-level="0"
+                aria-label="2026 年 9 月 20 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-09-21" data-count="0" data-level="0"
+                aria-label="2026 年 9 月 21 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-09-22" data-count="0" data-level="0"
+                aria-label="2026 年 9 月 22 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-09-23" data-count="0" data-level="0"
+                aria-label="2026 年 9 月 23 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-09-24" data-count="0" data-level="0"
+                aria-label="2026 年 9 月 24 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-09-25" data-count="0" data-level="0"
+                aria-label="2026 年 9 月 25 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-09-26" data-count="0" data-level="0"
+                aria-label="2026 年 9 月 26 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-09-27" data-count="0" data-level="0"
+                aria-label="2026 年 9 月 27 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-09-28" data-count="0" data-level="0"
+                aria-label="2026 年 9 月 28 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-09-29" data-count="0" data-level="0"
+                aria-label="2026 年 9 月 29 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-09-30" data-count="0" data-level="0"
+                aria-label="2026 年 9 月 30 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><span class="writing-footprint__month" aria-hidden="true">10月</span><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-10-01" data-count="0" data-level="0"
+                aria-label="2026 年 10 月 1 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-10-02" data-count="0" data-level="0"
+                aria-label="2026 年 10 月 2 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-10-03" data-count="0" data-level="0"
+                aria-label="2026 年 10 月 3 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-10-04" data-count="0" data-level="0"
+                aria-label="2026 年 10 月 4 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-10-05" data-count="0" data-level="0"
+                aria-label="2026 年 10 月 5 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-10-06" data-count="0" data-level="0"
+                aria-label="2026 年 10 月 6 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-10-07" data-count="0" data-level="0"
+                aria-label="2026 年 10 月 7 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-10-08" data-count="0" data-level="0"
+                aria-label="2026 年 10 月 8 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-10-09" data-count="0" data-level="0"
+                aria-label="2026 年 10 月 9 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-10-10" data-count="0" data-level="0"
+                aria-label="2026 年 10 月 10 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-10-11" data-count="0" data-level="0"
+                aria-label="2026 年 10 月 11 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-10-12" data-count="0" data-level="0"
+                aria-label="2026 年 10 月 12 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-10-13" data-count="0" data-level="0"
+                aria-label="2026 年 10 月 13 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-10-14" data-count="0" data-level="0"
+                aria-label="2026 年 10 月 14 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-10-15" data-count="0" data-level="0"
+                aria-label="2026 年 10 月 15 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-10-16" data-count="0" data-level="0"
+                aria-label="2026 年 10 月 16 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-10-17" data-count="0" data-level="0"
+                aria-label="2026 年 10 月 17 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-10-18" data-count="0" data-level="0"
+                aria-label="2026 年 10 月 18 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-10-19" data-count="0" data-level="0"
+                aria-label="2026 年 10 月 19 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-10-20" data-count="0" data-level="0"
+                aria-label="2026 年 10 月 20 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-10-21" data-count="0" data-level="0"
+                aria-label="2026 年 10 月 21 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-10-22" data-count="0" data-level="0"
+                aria-label="2026 年 10 月 22 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-10-23" data-count="0" data-level="0"
+                aria-label="2026 年 10 月 23 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-10-24" data-count="0" data-level="0"
+                aria-label="2026 年 10 月 24 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-10-25" data-count="0" data-level="0"
+                aria-label="2026 年 10 月 25 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-10-26" data-count="0" data-level="0"
+                aria-label="2026 年 10 月 26 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-10-27" data-count="0" data-level="0"
+                aria-label="2026 年 10 月 27 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-10-28" data-count="0" data-level="0"
+                aria-label="2026 年 10 月 28 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-10-29" data-count="0" data-level="0"
+                aria-label="2026 年 10 月 29 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-10-30" data-count="0" data-level="0"
+                aria-label="2026 年 10 月 30 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-10-31" data-count="0" data-level="0"
+                aria-label="2026 年 10 月 31 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><span class="writing-footprint__month" aria-hidden="true">11月</span><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-11-01" data-count="0" data-level="0"
+                aria-label="2026 年 11 月 1 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-11-02" data-count="0" data-level="0"
+                aria-label="2026 年 11 月 2 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-11-03" data-count="0" data-level="0"
+                aria-label="2026 年 11 月 3 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-11-04" data-count="0" data-level="0"
+                aria-label="2026 年 11 月 4 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-11-05" data-count="0" data-level="0"
+                aria-label="2026 年 11 月 5 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-11-06" data-count="0" data-level="0"
+                aria-label="2026 年 11 月 6 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-11-07" data-count="0" data-level="0"
+                aria-label="2026 年 11 月 7 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-11-08" data-count="0" data-level="0"
+                aria-label="2026 年 11 月 8 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-11-09" data-count="0" data-level="0"
+                aria-label="2026 年 11 月 9 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-11-10" data-count="0" data-level="0"
+                aria-label="2026 年 11 月 10 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-11-11" data-count="0" data-level="0"
+                aria-label="2026 年 11 月 11 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-11-12" data-count="0" data-level="0"
+                aria-label="2026 年 11 月 12 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-11-13" data-count="0" data-level="0"
+                aria-label="2026 年 11 月 13 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-11-14" data-count="0" data-level="0"
+                aria-label="2026 年 11 月 14 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-11-15" data-count="0" data-level="0"
+                aria-label="2026 年 11 月 15 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-11-16" data-count="0" data-level="0"
+                aria-label="2026 年 11 月 16 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-11-17" data-count="0" data-level="0"
+                aria-label="2026 年 11 月 17 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-11-18" data-count="0" data-level="0"
+                aria-label="2026 年 11 月 18 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-11-19" data-count="0" data-level="0"
+                aria-label="2026 年 11 月 19 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-11-20" data-count="0" data-level="0"
+                aria-label="2026 年 11 月 20 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-11-21" data-count="0" data-level="0"
+                aria-label="2026 年 11 月 21 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-11-22" data-count="0" data-level="0"
+                aria-label="2026 年 11 月 22 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-11-23" data-count="0" data-level="0"
+                aria-label="2026 年 11 月 23 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-11-24" data-count="0" data-level="0"
+                aria-label="2026 年 11 月 24 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><a class="writing-footprint__cell" data-day="2026-11-25" data-count="1" data-level="1" href="/blog/ai-era-engineer-value/"
+                aria-label="2026 年 11 月 25 日，1 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></a>
+              <template><ul><li><a href="/blog/ai-era-engineer-value/">AI 時代，工程師的下一步：把自己的價值說清楚</a></li></ul></template><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-11-26" data-count="0" data-level="0"
+                aria-label="2026 年 11 月 26 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-11-27" data-count="0" data-level="0"
+                aria-label="2026 年 11 月 27 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-11-28" data-count="0" data-level="0"
+                aria-label="2026 年 11 月 28 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-11-29" data-count="0" data-level="0"
+                aria-label="2026 年 11 月 29 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-11-30" data-count="0" data-level="0"
+                aria-label="2026 年 11 月 30 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><span class="writing-footprint__month" aria-hidden="true">12月</span><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-12-01" data-count="0" data-level="0"
+                aria-label="2026 年 12 月 1 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-12-02" data-count="0" data-level="0"
+                aria-label="2026 年 12 月 2 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-12-03" data-count="0" data-level="0"
+                aria-label="2026 年 12 月 3 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-12-04" data-count="0" data-level="0"
+                aria-label="2026 年 12 月 4 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-12-05" data-count="0" data-level="0"
+                aria-label="2026 年 12 月 5 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><a class="writing-footprint__cell" data-day="2026-12-06" data-count="1" data-level="1" href="/blog/blog-domain-migration/"
+                aria-label="2026 年 12 月 6 日，1 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></a>
+              <template><ul><li><a href="/blog/blog-domain-migration/">從換網域開始，重新整理我的部落格</a></li></ul></template></div><div class="writing-footprint__week"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-12-07" data-count="0" data-level="0"
+                aria-label="2026 年 12 月 7 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-12-08" data-count="0" data-level="0"
+                aria-label="2026 年 12 月 8 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-12-09" data-count="0" data-level="0"
+                aria-label="2026 年 12 月 9 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-12-10" data-count="0" data-level="0"
+                aria-label="2026 年 12 月 10 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-12-11" data-count="0" data-level="0"
+                aria-label="2026 年 12 月 11 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><a class="writing-footprint__cell" data-day="2026-12-12" data-count="1" data-level="1" href="/blog/git-cherry-pick-release-strategy/"
+                aria-label="2026 年 12 月 12 日，1 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></a>
+              <template><ul><li><a href="/blog/git-cherry-pick-release-strategy/">大家都在測，準備好的功能怎麼先上線？</a></li></ul></template><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-12-13" data-count="0" data-level="0"
+                aria-label="2026 年 12 月 13 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-12-14" data-count="0" data-level="0"
+                aria-label="2026 年 12 月 14 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-12-15" data-count="0" data-level="0"
+                aria-label="2026 年 12 月 15 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><a class="writing-footprint__cell" data-day="2026-12-16" data-count="1" data-level="1" href="/blog/20261216_claude_code_buddy/"
+                aria-label="2026 年 12 月 16 日，1 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></a>
+              <template><ul><li><a href="/blog/20261216_claude_code_buddy/">Claude Code /buddy 回來了！我孵到一隻嘴很壞的海豹</a></li></ul></template><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-12-17" data-count="0" data-level="0"
+                aria-label="2026 年 12 月 17 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-12-18" data-count="0" data-level="0"
+                aria-label="2026 年 12 月 18 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><a class="writing-footprint__cell" data-day="2026-12-19" data-count="1" data-level="1" href="/blog/aws-cloud-deploy-class/"
+                aria-label="2026 年 12 月 19 日，1 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></a>
+              <template><ul><li><a href="/blog/aws-cloud-deploy-class/">前端工程師學 AWS：雲端架構部署直播班心得</a></li></ul></template><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-12-20" data-count="0" data-level="0"
+                aria-label="2026 年 12 月 20 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button></div><div class="writing-footprint__week"><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-12-21" data-count="0" data-level="0"
+                aria-label="2026 年 12 月 21 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-12-22" data-count="0" data-level="0"
+                aria-label="2026 年 12 月 22 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-12-23" data-count="0" data-level="0"
+                aria-label="2026 年 12 月 23 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><button type="button" tabindex="-1" class="writing-footprint__cell" data-day="2026-12-24" data-count="0" data-level="0"
+                aria-label="2026 年 12 月 24 日，0 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></button><a class="writing-footprint__cell" data-day="2026-12-25" data-count="1" data-level="1" href="/blog/ci-cd-what-it-does/"
+                aria-label="2026 年 12 月 25 日，1 篇" aria-expanded="false" aria-controls="writing-footprint-preview"></a>
+              <template><ul><li><a href="/blog/ci-cd-what-it-does/">程式合併之後，CI/CD 到底做了哪些事？</a></li></ul></template><span class="writing-footprint__cell" aria-hidden="true"></span><span class="writing-footprint__cell" aria-hidden="true"></span></div></div>
+  <div class="writing-footprint__preview" id="writing-footprint-preview" role="region" aria-label="該日發布的文章" aria-live="polite" hidden>
+    <p class="writing-footprint__date"></p>
+    <div class="writing-footprint__posts"></div>
+  </div>
+</aside>
+
+          
+<aside class="related-posts mb-5" aria-labelledby="related-title">
+  <h2 id="related-title" class="h5 fw-bold mb-3">相關文章</h2>
+  <ul class="list-unstyled related-posts__list">
+    <li>
+      <a class="related-posts__link" href="/blog/git-cherry-pick-release-strategy/">
+        <img src="https://viccjiang.com/images/post/git-cherry-pick-release-cover.jpg" alt="" width="96" height="72" loading="lazy" decoding="async">
+        <span class="related-posts__text">
+          <span class="related-posts__title">大家都在測，準備好的功能怎麼先上線？</span>
+          <time datetime="2026-12-12">2026 年 12 月 12 日</time>
+        </span>
+      </a>
+    </li>
+    <li>
+      <a class="related-posts__link" href="/blog/blog-domain-migration/">
+        <img src="https://viccjiang.com/images/post/blog-domain-migration.jpg" alt="" width="96" height="72" loading="lazy" decoding="async">
+        <span class="related-posts__text">
+          <span class="related-posts__title">從換網域開始，重新整理我的部落格</span>
+          <time datetime="2026-12-06">2026 年 12 月 6 日</time>
+        </span>
+      </a>
+    </li>
+    <li>
+      <a class="related-posts__link" href="/blog/20260501_css_is_selector/">
+        <img src="https://viccjiang.com/images/post/post-20260501.jpg" alt="" width="96" height="72" loading="lazy" decoding="async">
+        <span class="related-posts__text">
+          <span class="related-posts__title">CSS :is() 是什麼？讓選擇器更簡潔的實用語法</span>
+          <time datetime="2026-05-01">2026 年 5 月 1 日</time>
+        </span>
+      </a>
+    </li>
+  </ul>
+</aside>
+
+        
+
+        
+        <div id="disqus_thread"></div>
+<script type="application/javascript">
+    window.disqus_config = function () {
+    
+    
+    
+    };
+    (function() {
+        if (["localhost", "127.0.0.1"].indexOf(window.location.hostname) != -1) {
+            document.getElementById('disqus_thread').innerHTML = 'Disqus comments not available by default when the website is previewed locally.';
+            return;
+        }
+        var d = document, s = d.createElement('script'); s.async = true;
+        s.src = '//' + "jiangs" + '.disqus.com/embed.js';
+        s.setAttribute('data-timestamp', +new Date());
+        (d.head || d.body).appendChild(s);
+    })();
+</script>
+<noscript>Please enable JavaScript to view the <a href="https://disqus.com/?ref_noscript">comments powered by Disqus.</a></noscript>
+<a href="https://disqus.com" class="dsq-brlink">comments powered by <span class="logo-disqus">Disqus</span></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+        </main>
+
+<footer style="margin-top: 50px;">
+  <div class="container">
+    <div class="row">
+      <div class="col-12 text-center mb-5">
+        <a href="https://viccjiang.com/"><img src="https://viccjiang.com/images/logo.png" alt="JIANGs Daily LAB" width="65" height="39" loading="lazy" decoding="async"></a>
+      </div>
+      <div class="col-lg-4 col-sm-6 mb-5">
+        <h6 class="mb-4">社群連結</h6>
+        <ul class="list-unstyled">
+          
+          <li class="mb-3"><a class="text-dark" href="https://github.com/viccjiang" target="_blank" rel="noopener">GitHub</a></li>
+          
+          <li class="mb-3"><a class="text-dark" href="https://www.pinkoi.com/store/zhexiemao" target="_blank" rel="noopener">Pinkoi</a></li>
+          
+          <li class="mb-3"><a class="text-dark" href="https://jiangsdesign.medium.com/" target="_blank" rel="noopener">Medium</a></li>
+          
+          <li class="mb-3"><a class="text-dark" href="https://www.linkedin.com/in/wen-qing-jiang-351a04131" target="_blank" rel="noopener">LinkedIn</a></li>
+          
+        </ul>
+      </div>
+      <div class="col-lg-4 col-sm-6 mb-5">
+        <h6 class="mb-4">文章分類</h6>
+        <ul class="list-unstyled">
+          <li class="mb-3"><a class="text-dark"
+              href="/categories/%e6%8a%80%e8%a1%93%e7%ad%86%e8%a8%98">技術筆記</a>
+          </li>
+          <li class="mb-3"><a class="text-dark"
+              href="/categories/%e7%94%9f%e6%b4%bb%e8%88%87%e9%96%b1%e8%ae%80">生活與閱讀</a>
+          </li>
+          <li class="mb-3"><a class="text-dark"
+              href="/categories/%e8%aa%b2%e7%a8%8b%e5%bf%83%e5%be%97">課程心得</a>
+          </li>
+          <li class="mb-3"><a class="text-dark"
+              href="/categories/%e8%bd%89%e8%81%b7%e4%b9%8b%e8%b7%af">轉職之路</a>
+          </li>
+          <li class="mb-3"><a class="text-dark"
+              href="/categories/%e9%96%8b%e7%99%bc%e5%b7%a5%e5%85%b7">開發工具</a>
+          </li>
+        </ul>
+      </div>
+      <div class="col-lg-4 col-sm-6 mb-5">
+        <h6 class="mb-4">網站地圖</h6>
+        <ul class="list-unstyled">
+          
+          <li class="mb-3"><a class="text-dark" href="https://viccjiang.com/about">關於我</a></li>
+          
+          <li class="mb-3"><a class="text-dark" href="https://viccjiang.com/blog">所有文章</a></li>
+          
+          <li class="mb-3"><a class="text-dark" href="https://viccjiang.com/contact">聯絡我</a></li>
+          
+          <li class="mb-3"><a class="text-dark" href="https://viccjiang.com/privacy/">隱私權政策</a></li>
+          
+        </ul>
+      </div>
+      <div class="col-12 border-top py-4 text-center">
+        © 2020–2026 <a href="/">JIANGs</a> 版權所有
+      </div>
+    </div>
+  </div>
+</footer>
+
+
+<!-- search overlay -->
+<dialog id="search-overlay" class="search-overlay" aria-label="站內搜尋">
+  <div class="search-overlay-inner">
+    <button id="searchClose" class="search-overlay-close" type="button" aria-label="關閉搜尋">
+      <i class="ti-close" aria-hidden="true"></i>
+    </button>
+    <div class="search-overlay-header">
+      <div class="search-input-wrapper">
+        <i class="ti-search search-input-icon" aria-hidden="true"></i>
+        <input id="search-query" type="text" aria-label="搜尋文章" placeholder="搜尋文章..." autocomplete="off" autofocus>
+      </div>
+    </div>
+    <div class="search-overlay-results" id="search-results"></div>
+  </div>
+</dialog>
+
+
+<script>
+  var indexURL = "https://viccjiang.com/index.json"
+</script>
+
+<script>
+  (function () {
+    var btn = document.getElementById('themeToggle');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      var current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      var next = current === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('theme', next); } catch (e) {}
+    });
+    if (window.matchMedia) {
+      var mql = window.matchMedia('(prefers-color-scheme: dark)');
+      var handler = function (e) {
+        try { if (localStorage.getItem('theme')) return; } catch (err) {}
+        document.documentElement.setAttribute('data-theme', e.matches ? 'dark' : 'light');
+      };
+      if (mql.addEventListener) mql.addEventListener('change', handler);
+      else if (mql.addListener) mql.addListener(handler);
+    }
+  })();
+</script>
+
+<!-- JS Plugins -->
+
+<script src="https://viccjiang.com/plugins/jQuery/jquery.min.js"></script>
+
+<script src="https://viccjiang.com/plugins/bootstrap/5.3.9/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu"></script>
+
+<script src="https://viccjiang.com/plugins/search/mark.js"></script>
+
+
+  
+  <script src="/js/search.df71893b84b95156b24e5ae506bb69794bcac575527b7baa07ac17a177be3125.js" integrity="sha256-33GJO4S5UVayTlrlBrtpeUvKxXVSe3uqB6wXoXe&#43;MSU="></script>
+
+<!-- Main Script -->
+
+<script src="/js/script.min.d71c5ac5fbec4fd63233617889749aeae86c0051bcbab662134cc62d2e77c9d3.js" integrity="sha256-1xxaxfvsT9YyM2F4iXSa6uhsAFG8urZiE0zGLS53ydM="></script>
+
+  
+  <script src="/js/writing-footprint.min.3e3f8b39469a168a204a92cbf02338df1488994584e9567e4b41ec10a9ddaa39.js" integrity="sha256-Pj&#43;LOUaaFoogSpLL8CM43xSImUWE6VZ&#43;S0HsEKndqjk=" defer></script>
+
+</body>
+</html>

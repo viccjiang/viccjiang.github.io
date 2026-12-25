@@ -6,8 +6,16 @@
     <description>Recent content on JIANGs Daily LAB</description>
     <generator>Hugo -- gohugo.io</generator>
     <language>zh-Hant-TW</language>
-    <lastBuildDate>Sat, 19 Dec 2026 18:00:00 +0800</lastBuildDate>
+    <lastBuildDate>Fri, 25 Dec 2026 10:00:00 +0800</lastBuildDate>
     <atom:link href="https://viccjiang.com/index.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>程式合併之後，CI/CD 到底做了哪些事？</title>
+      <link>https://viccjiang.com/blog/ci-cd-what-it-does/</link>
+      <pubDate>Fri, 25 Dec 2026 10:00:00 +0800</pubDate>
+      <guid>https://viccjiang.com/blog/ci-cd-what-it-does/</guid>
+      <description>前言 按下合併之後，過一會兒，新版本就出現在網站上。中間這段時間發生了什麼事？
+最近在實作上，調整了 CI/CD 的順序。e2e 測試越寫越多，改到相關功能時，合併後都要先等它跑完，才會開始建置。用 AI 輔助開發之後，合併的次數也變多，原本可以接受的等待時間，累積起來就很有感。除了調整順序，最近也加入了 lint 和 typecheck，讓小問題早一點被發現。</description>
+    </item>
     <item>
       <title>前端工程師學 AWS：雲端架構部署直播班心得</title>
       <link>https://viccjiang.com/blog/aws-cloud-deploy-class/</link>
